@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-design="precision-lab">
 <head>
   <meta charset="UTF-8">
+  <link rel="stylesheet" href="/fonts/xallace-type.css">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090d16">
   <title>Helios &amp; Chronos · Solar &amp; UTC clocks</title>
@@ -30,7 +31,7 @@
   --bad: #ff7b82;
   --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
-  --mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --mono: var(--xt-mono, 'Iosevka Charon Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace);
   --ease: cubic-bezier(.22,.72,.26,1);
   --gutter: clamp(16px, 2.65vw, 52px);
 }
@@ -332,7 +333,7 @@ h1 { margin: 0 0 0 6px; padding: 2px 0 2px 17px; border-left: 1px solid var(--bo
 .detail-page { animation: appear .25s var(--ease); }
 .details-body h2 { margin: 5px 0 9px; font: 660 1.42rem/1.3 var(--display); letter-spacing: -.02em; color: var(--text); }
 .details-body p { margin: 5px 0 12px; }
-.details-body h3 { margin: 20px 0 2px; color: var(--primary); }
+.details-body h3 { margin: 20px 0 2px; color: var(--primary); font-family: var(--font); }
 .details-list { margin: 0; }
 .details-list div { border-bottom: 1px solid #2b3a4d; min-height: 40px; justify-content: space-between; gap: 10px; }
 .details-list dt { color: var(--muted); font-size: .8rem; }
@@ -836,6 +837,7 @@ body.focusing footer, #clock.focus .ribbon { display: none; }
       <p>City presets use local time zone rules from your browser. Coordinates and GPS use the selected zone and the device zone respectively. Press F for focus or Escape to close.</p>
     </details>
   </footer>
+  <script src="/fonts/xallace-type.js" defer></script>
   <script src="solar-model.js"></script>
   <script>
 (() => {
