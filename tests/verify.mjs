@@ -129,4 +129,44 @@ check('splitPercentage clamping and decimal precision', () => {
     assert.deepEqual(M.splitPercentage(7.8912, 4), { intPart: '07', decPart: '.8912' });
 });
 
+check('City calendar dates do not lose a day when the device observes DST', () => {
+    const day = M.calculateSolarEvents(new Date(2026, 5, 21, 12), 48.703, 9.652);
+    const direct = M.solarEventsForDay(Date.UTC(2026, 5, 21), 48.703, 9.652);
+    assert.equal(day.dayOfYear, 172);
+    assert.equal(day.sunrise.getTime(), direct.sunrise.getTime());
+    assert.equal(M.solarEventsForDay(Date.UTC(2024, 1, 29), 0, 0).dayOfYear, 60);
+});
+
+check('Previous sunset and next sunrise come from the neighbouring solar cycles', () => {
+    const events = day => M.solarEventsForDay(Date.UTC(2026, 2, day), 48.703, 9.652);
+    const today = events(29);
+    assert.equal(today.prevSunset.getTime(), events(28).sunset.getTime());
+    assert.equal(today.nextSunrise.getTime(), events(30).sunrise.getTime());
+    const midnight = Date.UTC(2026, 2, 29);
+    const before = M.computeSolarBatteryState(midnight, events(28));
+    const after = M.computeSolarBatteryState(midnight, today);
+    assert.equal(before.nightProgress, after.nightProgress);
+    assert.equal(before.untilNextRiseMs, after.untilNextRiseMs);
+});
+
+check('Iceland: a June solar day can extend into the next UTC date', () => {
+    const previous = M.solarEventsForDay(Date.UTC(2026, 5, 20), 64.146, -21.942);
+    const midnight = Date.UTC(2026, 5, 21);
+    const next = M.solarEventsForDay(midnight, 64.146, -21.942);
+    assert.ok(previous.sunset.getTime() > midnight);
+    assert.equal(previous.sunset.getTime(), next.prevSunset.getTime());
+    assert.ok(M.computeSolarBatteryState(midnight, previous).leftPct > 0);
+    assert.equal(M.computeSolarBatteryState(previous.sunset.getTime(), previous).leftPct, 0);
+});
+
+check('UTC day rolls from its last second to zero at midnight', () => {
+    const midnight = Date.UTC(2027, 0, 1);
+    const before = M.computeUtcDayState(new Date(midnight - 1000));
+    const after = M.computeUtcDayState(new Date(midnight));
+    assert.equal(before.secondsGone, 86399);
+    assert.equal(before.remUtcMs, 1000);
+    assert.equal(after.secondsGone, 0);
+    assert.equal(after.utcPct, 0);
+});
+
 console.log(`All ${passed} checks passed.`);

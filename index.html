@@ -1,1244 +1,1494 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <link rel="stylesheet" href="/fonts/xallace-type.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Helios & Chronos — Solar Daylight Battery & UTC Percentage Clocks</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='8' width='24' height='16' rx='4' fill='%23090d16' stroke='%2358b691' stroke-width='2'/%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='%2358b691'/%3E%3Crect x='27' y='12' width='3' height='8' rx='1.2' fill='%2358b691'/%3E%3C/svg%3E">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d16">
+  <title>Helios &amp; Chronos · Solar &amp; UTC clocks</title>
+  <meta name="description" content="Track remaining daylight and the elapsed UTC day as percentages. Compare seven cities, use your own coordinates or replay a local day.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23090d16'/><g fill='none' stroke='%23ff846a' stroke-width='2' stroke-linecap='round'><circle cx='16' cy='16' r='10'/><path d='M16 2v6m0 16v6M2 16h6m16 0h6M16 11v5l4 2'/></g></svg>">
+  <style>
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Libre Caslon Text', 'Georgia', 'Iosevka Charon', 'serif'],
-                        mono: ['Iosevka Charon Mono', 'Iosevka Charon', 'monospace'],
-                    }
-                }
-            }
-        }
-    </script>
+/* Helios & Chronos · studio palette shared with 3D Drone Lab */
+:root {
+  color-scheme: dark;
+  --bg-app: #090d16;
+  --bg-panel: #101927;
+  --bg-card: #111d2b;
+  --bg-alt: #0e1722;
+  --border: #2b394a;
+  --border-subtle: #223043;
+  --ink: #edf4ff;
+  --text: #e7eef9;
+  --muted: #a4b5cc;
+  --dim: #8da2bc;
+  --light: #8496b1;
+  --primary: #61c5ff;
+  --accent: #ff846a;
+  --accent-2: #f4ac63;
+  --ok: #7fe7b6;
+  --bad: #ff7b82;
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --ease: cubic-bezier(.22,.72,.26,1);
+  --gutter: clamp(16px, 2.65vw, 52px);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--text); background: var(--bg-app); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.icon-library { display: block; position: absolute; overflow: hidden; pointer-events: none; }
+.ico { flex: none; vertical-align: middle; display: block; color: inherit; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute; margin: -1px; padding: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+button, input, select, summary { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+button { background: none; border: none; padding: 0; border-radius: 7px; font-weight: 560; cursor: pointer; line-height: 1.3; }
+button, summary { transition: background .18s, color .18s, border-color .18s, transform .16s var(--ease); }
+button:not(:disabled):active { transform: scale(.975); }
+button:disabled, input:disabled { opacity: .5; cursor: default; }
+summary { list-style: none; cursor: pointer; user-select: none; }
+summary::-webkit-details-marker { display: none; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid #8bd5ff; outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+::selection { background: #4588bf68; color: white; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 8px; background: #7995b750; }
+::-webkit-scrollbar-thumb:hover { background: #8cabcd8c; }
 
-    <style>
-        :root {
-            color-scheme: dark;
-        }
-        /* xallace type system: tiny Tailwind text in VT323 */
-        body .text-\[8px\], body .text-\[9px\], body .text-\[10px\], body .text-\[11px\] { font-family: var(--xt-small); }
-        body {
-            background-color: #070b14;
-            background-image: 
-                radial-gradient(at 15% 10%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
-                radial-gradient(at 85% 90%, rgba(14, 165, 233, 0.09) 0px, transparent 50%),
-                radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.5) 0px, transparent 100%);
-            color: #f8fafc;
-            min-height: 100vh;
-        }
+#clock, footer { max-width: 1880px; margin: 0 auto; padding-inline: var(--gutter); }
+#clock {
+  --panel-width: clamp(340px, 27vw, 412px);
+  --head-height: 74px;
+  --space: clamp(18px, 1.55vw, 27px);
+  --ribbon-height: 116px;
+  --workspace-height: clamp(526px, calc(100dvh - var(--head-height) - var(--ribbon-height) - 47px), 1040px);
+}
+.topbar, .identity, .brand, .navigation, .mode-tools, .nav-button, .icon-button, .primary,
+.popup .pref, .gps, .apply, .date-steps, .mast, .station-zone, .mode-badge, .countdown,
+.rail-label, .live-button, .instrument-head, .segments button, .details-list div,
+footer, footer summary, .foot-note { display: flex; align-items: center; }
+.micro, .mode-badge, .dial-title, .dial-tag, .reserve-label {
+  text-transform: uppercase;
+  font-size: .675rem;
+  font-weight: 680;
+  letter-spacing: .112em;
+  line-height: 1.4;
+}
+.topbar { height: var(--head-height); gap: clamp(14px, 2vw, 32px); position: relative; z-index: 6; }
+.identity { margin-right: auto; flex-shrink: 0; gap: 11px; white-space: nowrap; }
+.sigil { color: var(--accent); }
+.sigil .ico { stroke-width: 1.55; }
+.brand { font: 720 1.06rem/1.2 var(--display); letter-spacing: -.02em; }
+.brand { gap: 10px; }
+.brand b { font-weight: 540; color: #b5c7df; }
+a.brand { text-decoration: none; color: var(--text); }
+a.brand:hover { color: var(--primary); }
+.back-button {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 6px 12px 6px 8px; margin-right: 6px;
+  border: 1px solid var(--border); border-radius: 9px;
+  color: var(--muted); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background .18s, color .18s, border-color .18s;
+}
+.back-button .ico { color: var(--primary); }
+.back-button:hover { color: white; background: #c9e1ff0d; border-color: #3d5068; }
+.back-button:focus-visible { outline: 2px solid #8bd5ff; outline-offset: 2px; }
+h1 { margin: 0 0 0 6px; padding: 2px 0 2px 17px; border-left: 1px solid var(--border); color: #a6b7cd; font: 545 .88rem/1.3 var(--font); }
+.navigation { gap: clamp(3px, .7vw, 12px); }
+.nav-button { min-height: 36px; gap: 7px; padding: 7px 11px; color: var(--muted); font-size: .84rem; white-space: nowrap; }
+.nav-button .i-chevron { margin-left: -2px; transition: transform .18s; }
+.nav-button[aria-expanded="true"] .i-chevron { transform: rotate(180deg); }
+.nav-button.current { color: var(--ink); }
+.nav-button.current > .ico:first-child { color: var(--primary); }
+.nav-button:hover, .nav-button[aria-expanded="true"], .icon-button:hover { color: white; background: #c9e1ff0d; }
+.mode-tools { gap: 9px; }
+.icon-button { width: 34px; height: 34px; justify-content: center; flex: none; color: #c1ccda; }
+.mode-tools .icon-button { width: 38px; height: 38px; }
+.primary {
+  justify-content: center;
+  padding: 9px 17px 10px 13px;
+  gap: 7px;
+  min-width: 115px;
+  min-height: 37px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #1a1618;
+  font-size: .84rem;
+  font-weight: 685;
+}
+.primary:hover { background: #ff9b83; }
+.primary[aria-pressed="true"] { color: #ffd5cc; background: #673629; }
 
-        .glass-card {
-            background: rgba(15, 23, 42, 0.68);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 25px 55px -12px rgba(0, 0, 0, 0.55);
-        }
+#placeButton span { max-width: 180px; text-overflow: ellipsis; overflow: hidden; }
+#placeButton > .i-pin, #detailButton[aria-expanded=true] .ico { color: var(--primary); }
+#placeButton { color: var(--ink); }
+#playDay:not([aria-pressed=true]) .i-pause, #playDay[aria-pressed=true] .i-play,
+#focusButton[aria-pressed=true] .i-focus, #focusButton:not([aria-pressed=true]) .i-unfocus { display:none; }
+.menu-anchor { position: relative; }
+.popup {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(334px, calc(100vw - 32px));
+  max-height: min(75dvh, 610px);
+  z-index: 10;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  background: #101a29;
+  border: 1px solid #324156;
+  box-shadow: 0 14px 50px #02071086;
+  border-radius: 14px;
+  animation: appear .2s var(--ease);
+}
+@keyframes appear { from { opacity: .1; transform: translateY(-5px); } }
+#displayPanel, #datePanel { width: min(289px, calc(100vw - 32px)); }
+#datePanel { left: 0; right: auto; }
+.pop-title, .instrument-head .micro { color: var(--primary); }
+.pop-title { margin-bottom: 13px; }
+.field { display: grid; min-width: 0; gap: 5px; color: var(--muted); font-size: .77rem; }
+.field :is(select,input) {
+  width: 100%; min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  background: #0b1320;
+  color: var(--ink);
+  border: 1px solid #33465e;
+  border-radius: 7px;
+  font-size: .82rem;
+}
+.field select, input[type="checkbox"] { cursor: pointer; }
+.pop-divider { height: 1px; background: var(--border); margin: 16px 0; }
+.hint { font-size: .75rem; line-height: 1.45; margin: 7px 0 12px; color: var(--dim); }
+.hint:last-child { margin-bottom: 0; }
+.coordinates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.apply, .gps, .today { width: 100%; gap: 8px; justify-content: center; align-items: center; min-height: 36px; font-size: .83rem; margin-top: 10px; }
+.apply, .today { color: #bee6ff; background: #193a52; border: 1px solid #315879; }
+.apply:hover, .today:hover { background: #234d6c; }
+.gps { border: 1px solid var(--border); }
+.gps:hover { background: #1a2a3e; }
+.gps .ico { color: var(--primary); }
+#placeError { font-size: .8rem; margin-top: 9px; color: #ff9a99; }
+.date-steps { justify-content: space-between; gap: 7px; margin: 12px 0; }
+.today { margin: 0; }
+.segments { display: flex; gap: 3px; padding: 3px; background: #0b1420; border: 1px solid #29384b; border-radius: 9px; }
+.segments button { flex: 1; min-height: 34px; justify-content: center; gap: 7px; font-size: .8rem; color: var(--muted); border-radius: 6px; }
+.segments button:hover { background: #17283c; color: var(--text); }
+.segments button[aria-pressed=true] { color: #c5eaff; background: #24425e; }
+.precision button { font-family: var(--mono); }
+.popup .pref { gap: 10px; min-height: 33px; font-size: .81rem; cursor: pointer; color: #dbe5f2; }
+.pref input { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; }
+.toast { position: fixed; z-index: 15; bottom: 24px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 88vw; color: var(--ink); border-radius: 11px; border: 1px solid #45556e; background: #152539; padding: 11px 17px; box-shadow: 0 10px 35px #0005; }
 
-        .solar-glow {
-            box-shadow: 0 0 40px -10px rgba(16, 185, 129, 0.22);
-            transition: box-shadow 0.4s ease;
-        }
-        .solar-glow.state-medium {
-            box-shadow: 0 0 40px -10px rgba(245, 158, 11, 0.24);
-        }
-        .solar-glow.state-low,
-        .solar-glow.state-critical {
-            box-shadow: 0 0 42px -10px rgba(239, 68, 68, 0.28);
-        }
-        .solar-glow.state-empty {
-            box-shadow: 0 0 40px -10px rgba(99, 102, 241, 0.22);
-        }
+/* One shared instrument, no overlapping card or backdrop layers. */
+.workspace {
+  height: var(--workspace-height);
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  border-radius: 19px;
+  border: 1px solid #273449;
+  background: #0c1521;
+}
+.studio {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 43%,#1c3046 0%,#152336 39%,#0e1929 68%,#0b1421 100%);
+}
+.with-inspector .studio { border-radius: 18px 0 0 18px; }
+.studio::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(#9bc1f20a 1px,transparent 1px) center / 34px 34px,
+              linear-gradient(90deg,#9bc1f20a 1px,transparent 1px) center / 34px 34px;
+  mask-image: radial-gradient(ellipse at center,#000 20%,#000b 74%,transparent 100%);
+}
+.mast { min-height: 60px; padding: 13px 25px 7px 15px; gap: 13px; z-index: 3; }
+#dateButton { color: var(--ink); font-size: .915rem; font-weight: 600; gap: 9px; }
+#dateButton .ico { color: #96b6d5; }
+#statDayOfYear { color: var(--dim); font: .735rem var(--mono); }
+.station-zone { margin-left: auto; gap: 10px; font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.station-zone i, .foot-note i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .7; flex: none; }
+#statTzOffset { font-family: var(--mono); }
+.mode-badge { gap: 8px; padding: 3px 0 3px 16px; color: var(--ok); border-left: 1px solid #41556b80; }
+.mode-badge i { display: block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px #7fe7b615; }
+#clock:not([data-mode=live]) .mode-badge { color: var(--accent); }
+#clock:not([data-mode=live]) .mode-badge i { box-shadow: 0 0 0 4px #ff846a17; }
 
-        .utc-glow {
-            box-shadow: 0 0 40px -10px rgba(14, 165, 233, 0.22);
-        }
+/* Calibrated SVG faces. A shared viewBox keeps all markings on their scales. */
+.faces { position: relative; min-height: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0 clamp(22px,5vw,94px) 0; }
+.faces::after { content: ''; position: absolute; left: 50%; height: 78%; top: 11%; width: 1px; background: linear-gradient(transparent,#8eb0d232 20% 80%,transparent); }
+.with-inspector .faces { padding-inline: 1.2vw; }
+.instrument { display: grid; grid-template-rows: minmax(0,1fr) auto; min-height: 0; min-width: 0; position: relative; }
+.face { display: block; min-width: 0; min-height: 0; position: relative; margin: 0 4%; border-radius: 20px; isolation: isolate; }
+.face:not(:disabled):active { transform: scale(.994); }
+.face:focus-visible { outline-offset: -5px; }
+.dial { display: block; position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; user-select: none; pointer-events: none; overflow: visible; }
+.solar { --hand: #ff9979; --number: #ffc0a5; --reserve: var(--ok); }
+.solar[data-level=medium] { --reserve: #ffc073; }
+.solar[data-level=low] { --reserve: var(--accent); }
+.solar[data-level=critical], .solar[data-level=empty] { --reserve: #ff7b82; }
+.solar[data-phase=night], .solar[data-phase=polar-night] { --hand: #b5caff; --number: #cedaff; --reserve: #b2c7f5; }
+.universal { --hand: #66caff; --number: #9cdbff; }
+.dial text { text-anchor: middle; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dial .number { font-size: 62px; font-weight: 650; letter-spacing: -.055em; fill: #f5f8ff; }
+.dial .decimal { font-weight: 550; font-size: 41px; fill: var(--number); }
+.dial .percent { font-size: 26px; font-weight: 510; letter-spacing: 0; fill: var(--hand); }
+.dial .dial-title, .dial .dial-tag, .dial .reserve-label { font-family: var(--font); letter-spacing: .12em; font-weight: 655; }
+.dial .dial-title { font-size: 13px; fill: #d2dfef; }
+.dial .dial-tag { font-size: 11px; fill: #9fb3ce; font-weight: 570; letter-spacing: .125em; }
+.dial .time-readout { font-weight: 560; font-size: 25px; fill: #deebfe; letter-spacing: .02em; }
+.dial .inner-icon { stroke: var(--hand); fill: none; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.track-bg, .stroke-path { fill: none; stroke-linecap: round; stroke-width: 5.3px; }
+.track-bg { stroke: #324359; }
+.stroke-path { transition: stroke-width .2s var(--ease); }
+.face:hover .stroke-path, .face[aria-expanded=true] .stroke-path { stroke-width: 6.6px; }
+.orbit-point { color: var(--hand); }
+.markings path { fill: none; stroke-linecap: round; }
+.markings .minor-mark { stroke: #819bb7; stroke-width: .85; opacity: .54; }
+.markings .hour-mark { stroke: #94b0ca; stroke-width: 1.2; opacity: .87; }
+.markings .primary-mark { stroke: var(--hand); stroke-width: 2.2; }
+.markings .scale-type { fill: #d1deee; font-size: 13px; font-weight: 570; }
+.markings .scale-sub { fill: #8fa5be; font-size: 11px; }
+.markings .night-number { font: 585 10px var(--font); letter-spacing: .09em; fill: #acbfde; }
+.solar:not([data-phase=night]) .night-number, .solar[data-phase=night] .day-number,
+.solar:not([data-phase=night]):not([data-phase=polar-night]) .moon-icon,
+.solar:is([data-phase=night],[data-phase=polar-night]) .sun-icon,
+.solar:is([data-phase=polar-day],[data-phase=polar-night]) .day-number, .no-marks .markings { display: none; }
+.solar:is([data-phase=night],[data-phase=polar-night]) .face-wash { fill: url(#nightGlow); }
+.solar[data-phase=night] #solarCharge { stroke: url(#nightSweep); }
+#batteryShell { color: var(--reserve); }
+.battery-outline { stroke: currentColor; stroke-width: 1.35; stroke-opacity: .82; fill: #0e1825; }
+#batteryCells .cell { fill: var(--reserve); }
+.dial .reserve-label { fill: var(--reserve); font-size: 10.3px; letter-spacing: .075em; }
+.countdown { flex-wrap: wrap; justify-content: center; font-size: .84rem; gap: 6px 12px; padding: 15px 0 26px; color: #b7c6da; }
+.countdown strong { font: 570 .96rem var(--mono); color: #e7f1ff; letter-spacing: .01em; }
+.countdown::before { content: ''; background: var(--hand); height: 6px; width: 6px; border-radius: 50%; }
 
-        .tabular-nums {
-            font-variant-numeric: tabular-nums;
-        }
+/* One time control, spanning the actual midnight-to-midnight interval. */
+.timeline {
+  display: grid;
+  grid-template-columns: minmax(90px,auto) minmax(0,1fr) auto;
+  align-items: center;
+  gap: clamp(24px,3vw,49px);
+  min-height: 90px;
+  padding: 14px 26px;
+  border-top: 1px solid #95b0ca24;
+  border-radius: 0 0 18px 18px;
+  background: #0d1622;
+}
+.with-inspector .timeline { border-bottom-right-radius: 0; }
+.rail-label { display: grid; align-items: center; grid-template-columns: auto auto; gap: 2px 8px; }
+.rail-label .ico { color: var(--primary); }
+.rail-label label { font-size: .815rem; font-weight: 610; }
+.rail-meta { grid-column: 1/-1; font-size: .71rem; color: var(--dim); }
+.rail-area { height: 53px; position: relative; --cursor: 0%; }
+.track { position: absolute; left: 9px; right: 9px; top: 17px; height: 5px; border-radius: 5px; background: #334962; }
+.sunlight { position: absolute; inset: 0; }
+.sunlight i { position: absolute; height: 100%; background: linear-gradient(90deg,#ef8a6b,#ffbb79 48%,#ff846a); border-radius: 4px; }
+.track .mark { position: absolute; height: 12px; width: 2px; background: #ffd1ae; transform: translate(-1px,-3.5px); border-radius: 3px; }
+.track .middle { height: 9px; transform: translate(-1px,-2px); }
+#railHandle { position: absolute; left: var(--cursor); top: 50%; transform: translate(-50%,-50%); width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 3px solid #101b29; box-shadow: 0 0 0 1.5px white, 0 0 0 7px #a9dbff13; }
+.rail-area:hover #railHandle { box-shadow: 0 0 0 1.5px var(--primary), 0 0 0 8px #61c5ff30; }
+.rail-area:focus-within { outline: 2px solid #77ceff; outline-offset: 5px; border-radius: 5px; }
+.ruler { position: absolute; top: 0; left: 9px; right: 9px; height: 100%; font: 500 .7rem var(--mono); color: var(--dim); user-select: none; }
+.ruler span { position: absolute; top: 35px; transform: translateX(-50%); }
+.ruler span::before { content: ''; position: absolute; top: -7px; width: 1px; height: 3px; left: 50%; background: #4c6482; }
+.ruler .quarter { color: #c4d5e7; }
+.ruler .quarter::before { background: #90a7c4; height: 5px; top: -9px; }
+#timeScrubber { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; cursor: ew-resize; appearance: none; opacity: 0; touch-action: pan-y; }
+#timeScrubber::-webkit-slider-thumb { width: 18px; height: 22px; appearance: none; }
+#timeScrubber::-moz-range-thumb { width: 18px; height: 22px; border: none; }
+#scrubTip { position: absolute; top: -23px; padding: 5px 9px; transform: translateX(-50%); font: .73rem var(--mono); border-radius: 6px; border: 1px solid #41556d; background: #152539; color: #f5f8ff; pointer-events: none; }
+.live-button { justify-content: center; min-width: 90px; background: #17334a; color: #b9e4ff; gap: 7px; border: 1px solid #325575; font-size: .79rem; min-height: 35px; }
+.live-button:hover:not(:disabled) { background: #204768; }
+.live-button:disabled { color: var(--muted); border-color: var(--border); background: transparent; opacity: .87; }
 
-        @keyframes lowBatteryPulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.48; }
-        }
-        .battery-critical-pulse {
-            animation: lowBatteryPulse 1.3s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .battery-critical-pulse,
-            .animate-ping {
-                animation: none !important;
-            }
-        }
+/* The details drawer reflows the shared canvas instead of covering the clocks. */
+.instrument-shell { width: 0; flex: none; overflow: hidden; border-radius: 0 18px 18px 0; transition: width .48s var(--ease); }
+.with-inspector .instrument-shell { width: var(--panel-width); }
+#inspector {
+  display: flex;
+  flex-direction: column;
+  width: var(--panel-width);
+  height: 100%;
+  background: linear-gradient(170deg,#142133,#101a28 34%,#0f1926);
+  border-left: 1px solid var(--border);
+}
+.instrument-head { justify-content: space-between; padding: 13px calc(var(--space) - 4px) 13px var(--space); }
+#detailSwitch { margin: 0 var(--space) 10px; }
+#detailSwitch [data-detail=solar][aria-pressed=true] { color: #ffd3be; background: #492d2c; }
+.details-body { padding: 4px var(--space) 20px; overflow-y: auto; flex: 1 1 auto; font-size: .83rem; color: #c1cfe0; }
+.details-body:focus-visible { outline-offset: -3px; }
+.detail-page { animation: appear .25s var(--ease); }
+.details-body h2 { margin: 5px 0 9px; font: 660 1.42rem/1.3 var(--display); letter-spacing: -.02em; color: var(--text); }
+.details-body p { margin: 5px 0 12px; }
+.details-body h3 { margin: 20px 0 2px; color: var(--primary); }
+.details-list { margin: 0; }
+.details-list div { border-bottom: 1px solid #2b3a4d; min-height: 40px; justify-content: space-between; gap: 10px; }
+.details-list dt { color: var(--muted); font-size: .8rem; }
+.details-list dd { margin: 0; color: #eaf3fd; font: 550 .82rem var(--mono); text-align: right; }
+.detail-note { padding: 11px 13px; border-left: 2px solid #5385aa; margin-top: 20px; background: #26395648; border-radius: 0 6px 6px 0; }
+.detail-note b { font-weight: 630; color: #d9edff; }
+.detail-note p { margin: 5px 0 0; font-size: .79rem; }
+.ribbon { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); align-items: center; min-height: var(--ribbon-height); padding: 12px 0; }
+.ribbon-cell {
+  display: grid;
+  position: relative;
+  grid-template-columns: auto auto;
+  gap: 4px 13px;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  min-height: 69px;
+  border-radius: 11px;
+  text-align: left;
+}
+.ribbon-cell + .ribbon-cell::before { content: ''; position: absolute; left: 0; width: 1px; height: 45px; background: var(--border-subtle); }
+.ribbon-cell .ico { grid-row: 1/3; color: #ffac88; }
+.ribbon-cell .micro { color: var(--dim); font-size: .65rem; }
+.ribbon-cell strong { color: #e1eaf5; font: 570 1rem/1.35 var(--mono); letter-spacing: .01em; }
+.ribbon-cell:nth-child(4) .ico { color: #9cafc7; }
+.ribbon-cell:last-child .ico { color: var(--primary); }
+.ribbon-cell:nth-child(5) .ico, .ribbon-cell:last-child .ico { width: 17px; }
+button.ribbon-cell:hover:not(:disabled), button.ribbon-cell[aria-pressed=true] { background: #132133; }
+button.ribbon-cell:hover:not(:disabled) strong, button.ribbon-cell[aria-pressed=true] strong { color: #ffc1a8; }
+button.ribbon-cell[aria-pressed=true]::after { content: ''; position: absolute; bottom: 0; width: 38px; height: 2px; border-radius: 2px; justify-self: center; background: var(--accent); }
+footer { border-top: 1px solid #202c3d; padding-block: 13px 15px; justify-content: space-between; gap: 14px; align-items: baseline; font-size: .725rem; color: #91a2ba; }
+.foot-note { gap: 10px; }
+#footerCoordsReadout { color: #a6b8cf; font: 500 .73rem var(--mono); }
+footer summary { justify-content: flex-end; gap: 7px; color: var(--muted); white-space: nowrap; }
+footer details[open] { max-width: min(50%,685px); }
+footer details[open] svg { transform: rotate(180deg); }
+footer p { color: #b6c5d7; font-size: .8rem; }
+body.focusing footer, #clock.focus .ribbon { display: none; }
+#clock.focus { max-width: none; --head-height: 55px; --gutter: 14px; --workspace-height: max(440px, calc(100dvh - var(--head-height) - 14px)); }
+@media (min-width: 971px) and (max-height:830px) {
+  #clock { --head-height: 62px; --ribbon-height: 96px; --workspace-height: max(490px, calc(100dvh - var(--head-height) - var(--ribbon-height) - 42px)); }
+  .mast { min-height: 49px; padding-block: 8px 3px; }
+  .countdown { padding: 11px 0 19px; }
+  .timeline { min-height: 77px; padding-block: 9px; }
+  .instrument-head { padding-block: 10px; }
+  .ribbon { padding: 9px 0; }
+  footer { padding-block: 10px; }
+}
+@media (max-width: 1270px) {
+  .topbar { gap: 13px; }
+  .navigation { gap: 4px; }
+  .nav-button { padding-inline: 8px; font-size: .8rem; gap: 6px; }
+  .with-inspector .faces { padding-inline: 0; }
+  .with-inspector .mast { gap: 10px; padding-inline: 12px 17px; }
+  .with-inspector #zoneName, .with-inspector .station-zone i { display: none; }
+  .with-inspector .timeline { gap: 22px; padding-inline: 18px; }
+  .ribbon-cell { column-gap: 9px; }
+  .ribbon-cell strong { font-size: .93rem; }
+}
+@media (max-width: 1120px) {
+  .identity { gap: 5px; }
+  .brand { font-size: .965rem; gap: 8px; }
+  h1 { font-size: .81rem; padding-left: 11px; }
+  .topbar { gap: 9px; }
+  .mode-tools { gap: 5px; }
+  .primary { min-width: 102px; padding-inline: 10px; gap: 6px; font-size: .8rem; }
+  .faces { padding-inline: 2.4vw; }
+  .with-inspector .face { margin: 0; }
+  .with-inspector .countdown { font-size: .775rem; gap: 8px; }
+  .with-inspector .countdown strong { font-size: .84rem; }
+  .with-inspector .ruler span:not(.quarter) { display: none; }
+  .ribbon-cell .micro { font-size: .625rem; }
+}
+@media (max-width: 970px) {
+  :root, #clock.focus { --gutter: 16px; }
+  #clock, #clock.focus { --head-height: auto; --space: 19px; --panel-width: 100%; --ribbon-height: auto; }
+  .topbar { min-height: 64px; padding-block: 9px; flex-wrap: wrap; }
+  h1 { display: none; }
+  .nav-button { font-size: .78rem; padding-inline: 6px; }
+  .nav-button .i-sliders, .nav-button .i-panel { display: none; }
+  .navigation .menu-anchor { position: static; }
+  .navigation .popup { top: 96%; right: 0; }
+  #locationPanel { right: min(28vw, 250px); }
+  .workspace { height: auto; display: block; }
+  .with-inspector .studio { border-radius: 18px 18px 0 0; }
+  .faces, .with-inspector .faces { flex: none; padding-inline: 0; height: clamp(358px,51vw,493px); }
+  .focus .faces { height: clamp(358px,66svh,580px); }
+  .face, .with-inspector .face { margin-inline: 2%; }
+  .countdown { padding-block: 12px 21px; }
+  .mast { min-height: 55px; padding: 8px 17px 5px 10px; gap: 10px; }
+  .timeline, .with-inspector .timeline { padding: 11px 17px; min-height: 77px; gap: 20px; }
+  .with-inspector .timeline { border-radius: 0; }
+  .instrument-shell[inert] { display: none; }
+  .instrument-shell, .with-inspector .instrument-shell { width: 100%; border-radius: 0 0 18px 18px; transition: none; }
+  #inspector { border-top: 1px solid var(--border); border-left: none; height: auto; scroll-margin: 10px; animation: appear .23s var(--ease); }
+  .instrument-head { padding-block: 10px; }
+  .details-body { overflow: visible; }
+  .detail-page { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 28px; }
+  .detail-page h2, .detail-page p, .detail-page .details-list:first-of-type { grid-column: 1; }
+  .detail-page h3 { grid-column: 2; grid-row: 1; align-self: center; margin-top: 0; }
+  .detail-page .details-list:last-of-type { grid-column: 2; grid-row: 2/4; }
+  .detail-page .detail-note { grid-column: 2; grid-row: 3; align-self: end; margin-top: 80px; }
+  .ribbon { padding-block: 16px; }
+  .ribbon-cell { min-height: 76px; grid-template-columns: 1fr; text-align: center; justify-items: center; justify-content: center; }
+  .ribbon-cell .ico { grid-row: auto; width: 18px; height: 18px; }
+  .ribbon-cell .micro { font-size: .595rem; }
+  .ribbon-cell strong { font-size: .875rem; }
+  .ribbon-cell + .ribbon-cell::before { height: 55px; }
+  footer { flex-wrap: wrap; align-items: flex-start; }
+  footer details[open] { max-width: none; }
+}
+@media (max-width: 785px) {
+  .topbar { gap: 5px; }
+  .navigation { order: 3; flex: 1 1 100%; justify-content: space-between; padding-top: 1px; }
+  .nav-button .i-sliders, .nav-button .i-panel { display: block; }
+  .nav-button { min-height: 35px; padding-inline: 7px; }
+  .identity h1 { display: block; }
+  #locationPanel { left: 0; right: auto; }
+  .mast { gap: 6px; }
+  #zoneName, .station-zone i { display: none; }
+  #dateButton { font-size: .86rem; }
+  .ruler span:not(.quarter) { display: none; }
+  .details-list div { min-height: 39px; }
+  .countdown { font-size: .765rem; gap: 8px; }
+  .countdown strong { font-size: .84rem; }
+  .ribbon-cell .micro { letter-spacing: .08em; }
+  footer { gap: 11px; }
+  .foot-note { flex-wrap: wrap; }
+}
+@media (max-width: 650px) {
+  :root, #clock, #clock.focus { --gutter: 12px; --space: 16px; }
+  #clock.focus .navigation { display: none; }
+  .workspace { border-radius: 16px; }
+  .studio { border-radius: 15px; }
+  .identity h1 { display: none; }
+  .mast, .with-inspector .mast { padding: 4px 13px 3px 6px; min-height: 45px; gap: 5px; }
+  #dateButton { font-size: .77rem; gap: 6px; }
+  #dateButton .ico { width: 15px; }
+  #datePanel { left: -5px; top: calc(100% + 2px); }
+  #statDayOfYear { display: none; }
+  .mode-badge { margin-left: 6px; padding-left: 11px; font-size: .61rem; gap: 6px; }
+  #statTzOffset { font-size: .69rem; }
+  .faces, .with-inspector .faces, .focus .faces { height: auto; grid-template-columns: minmax(0,1fr); padding-inline: 10px; }
+  .faces::after { display: none; }
+  .instrument { grid-template-rows: clamp(250px,32dvh,365px) auto; }
+  .focus .instrument { grid-template-rows: clamp(260px,35dvh,390px) auto; }
+  .instrument + .instrument { border-top: 1px solid #34475a9c; padding-top: 9px; }
+  .countdown, .with-inspector .countdown { padding-block: 4px 12px; font-size: .755rem; }
+  .countdown strong { font-size: .82rem; }
+  .dial .dial-title { font-size: 14.75px; }
+  .dial .time-readout { font-size: 26px; }
+  .dial .dial-tag { font-size: 12px; }
+  .markings .scale-type { font-size: 14px; }
+  .dial .reserve-label { font-size: 11px; }
+  .timeline, .with-inspector .timeline { min-height: 93px; padding: 9px 18px 6px; grid-template-columns: minmax(0,1fr) auto; gap: 2px 8px; }
+  .rail-area { grid-column: 1/-1; grid-row: 2; height: 48px; margin: 0 3px; }
+  .rail-label { display: flex; gap: 8px; }
+  .rail-label label { font-size: .765rem; }
+  .rail-meta { font-size: .69rem; }
+  .live-button { min-width: 82px; min-height: 32px; font-size: .75rem; }
+  .ruler span { top: 32px; }
+  .ruler span::before { top: -5px; }
+  .ruler .quarter::before { top: -7px; }
+  .ruler .major { display: block; }
+  .track { top: 15px; }
+  .ribbon { grid-template-columns: repeat(3,minmax(0,1fr)); row-gap: 9px; padding-block: 10px; }
+  .ribbon-cell { min-height: 74px; }
+  .ribbon-cell:nth-child(4)::before { display: none; }
+  .ribbon-cell .micro { font-size: .635rem; }
+  .detail-page { display: block; }
+  .detail-page h3 { margin-block: 19px 4px; }
+  .detail-page .detail-note { margin-top: 17px; }
+  .field :is(select,input) { font-size: 1rem; }
+  .foot-note { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .foot-note i { display: none; }
+}
+@media (max-width: 430px) {
+  .back-button { width: 34px; padding: 0; margin-right: 2px; justify-content: center; }
+  .back-button .back-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .brand { font-size: .91rem; gap: 7px; }
+  .sigil .ico { width: 25px; height: 25px; }
+  .primary { min-width: 92px; font-size: .75rem; min-height: 35px; gap: 4px; padding-inline: 7px; }
+  .mode-tools { gap: 2px; }
+  .mode-tools .icon-button { width: 31px; }
+  .nav-button { padding-inline: 4px; gap: 5px; font-size: .755rem; }
+  #placeButton span { max-width: 130px; }
+  .navigation .nav-button > .ico:first-child { width: 15px; }
+  .ribbon-cell strong { font-size: .833rem; }
+  #dateButton { gap: 4px; font-size: .74rem; }
+  #statTzOffset { font-size: .64rem; }
+  .mast .mode-badge { padding-left: 9px; margin-left: 3px; font-size: .58rem; }
+}
+@media (max-width: 365px) {
+  .brand { font-size: .815rem; gap: 5px; }
+  .sigil .ico { width: 21px; }
+  .mode-tools .icon-button { width: 26px; }
+  .nav-button .i-panel, .nav-button .i-sliders { display: none; }
+  #placeButton span { max-width: 105px; }
+  #dateButton .i-calendar { display: none; }
+  .mast .mode-badge { border: none; padding: 0 0 0 5px; margin: 0; }
+  .rail-meta { display: none; }
+  .ribbon-cell .micro { font-size: .57rem; }
+  .ribbon-cell strong { font-size: .76rem; }
+}
+.reduced *, .reduced *::before, .reduced *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
 
-        /* Custom Range Slider for Time Scrubber */
-        input[type=range].time-scrubber {
-            -webkit-appearance: none;
-            appearance: none;
-            background: transparent;
-            cursor: pointer;
-        }
-        input[type=range].time-scrubber::-webkit-slider-runnable-track {
-            height: 8px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, 
-                #1e1b4b 0%, 
-                #312e81 22%, 
-                #10b981 32%, 
-                #f59e0b 55%, 
-                #ef4444 68%, 
-                #312e81 78%, 
-                #1e1b4b 100%);
-            border: 1px solid rgba(255,255,255,0.12);
-        }
-        input[type=range].time-scrubber::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #ffffff;
-            border: 3px solid #f59e0b;
-            box-shadow: 0 0 12px rgba(245, 158, 11, 0.8);
-            margin-top: -7px;
-            transition: transform 0.12s ease;
-        }
-        input[type=range].time-scrubber::-webkit-slider-thumb:hover {
-            transform: scale(1.15);
-        }
-    </style>
+  </style>
 </head>
-<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200 flex flex-col min-h-screen">
-
-    <!-- Top Header & Location Bar -->
-    <header class="w-full border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-            <!-- Brand Title -->
-            <div class="flex items-center justify-between gap-2 shrink-0">
-                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                    <a href="https://xallace.github.io/#more-projects" class="shrink-0 px-2 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-mono transition flex items-center gap-1" title="Back to Portfolio">
-                        <span aria-hidden="true">←</span>
-                        <span class="hidden sm:inline">Portfolio</span>
-                    </a>
-                    <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-400 via-amber-400 to-sky-500 p-[1px] shadow-lg shadow-emerald-500/10">
-                        <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
-                            <i class="ph-fill ph-battery-charging text-emerald-400 text-lg"></i>
-                        </div>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
-                                HELIOS & CHRONOS
-                            </h1>
-                            <span id="liveModeBadge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                                60FPS Live
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-400 truncate">Solar Daylight Battery & Universal 24h Clocks</p>
-                    </div>
-                </div>
-
-                <!-- Mobile Location Toggle -->
-                <div class="flex lg:hidden items-center gap-2 shrink-0">
-                    <button id="mobileLocToggle" class="px-2.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 text-xs flex items-center gap-1.5">
-                        <i class="ph-fill ph-map-pin text-amber-400"></i>
-                        <span>Location</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Location & Coordinate Controls -->
-            <div id="locationPanel" class="hidden lg:flex flex-wrap xl:flex-nowrap items-center gap-1.5 sm:gap-2 pt-2 lg:pt-0 border-t border-slate-800/80 lg:border-t-0">
-                <!-- Active Location Pill -->
-                <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 rounded-xl shrink-0">
-                    <i class="ph-fill ph-navigation-arrow text-amber-400 text-xs"></i>
-                    <span id="locationNameDisplay" class="text-xs font-medium text-slate-200 whitespace-nowrap">Göppingen, DE</span>
-                </div>
-
-                <!-- Lat / Lon Inputs -->
-                <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-2 py-1 rounded-xl shrink-0">
-                    <label for="latInput" class="text-[10px] font-mono text-slate-400">LAT</label>
-                    <input id="latInput" type="number" step="0.001" min="-90" max="90" value="48.703"
-                        class="w-14 bg-transparent text-xs font-mono text-white focus:outline-none focus:text-amber-400 text-right"
-                        title="Latitude (-90 to 90)">
-                    <span class="text-slate-700">|</span>
-                    <label for="lonInput" class="text-[10px] font-mono text-slate-400">LON</label>
-                    <input id="lonInput" type="number" step="0.001" min="-180" max="180" value="9.652"
-                        class="w-14 bg-transparent text-xs font-mono text-white focus:outline-none focus:text-amber-400 text-right"
-                        title="Longitude (-180 to 180)">
-                    <button id="applyCoordsBtn" class="ml-0.5 px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[11px] font-medium transition">
-                        Set
-                    </button>
-                </div>
-
-                <!-- Preset City Selector -->
-                <select id="presetSelect" class="bg-slate-900/90 border border-slate-800 text-slate-300 text-xs rounded-xl px-2 py-1.5 focus:outline-none focus:border-amber-500/50 cursor-pointer shrink-0">
-                    <option value="48.703,9.652,Göppingen, DE">📍 Göppingen, DE (48.70°N)</option>
-                    <option value="51.507,-0.128,London, UK">🇬🇧 London, UK (51.51°N)</option>
-                    <option value="40.713,-74.006,New York, US">🇺🇸 New York, US (40.71°N)</option>
-                    <option value="35.676,139.650,Tokyo, JP">🇯🇵 Tokyo, JP (35.68°N)</option>
-                    <option value="-33.869,151.209,Sydney, AU">🇦🇺 Sydney, AU (33.87°S)</option>
-                    <option value="64.146,-21.942,Reykjavik, IS">🇮🇸 Reykjavik, IS (64.15°N)</option>
-                    <option value="1.352,103.820,Singapore, SG">🇸🇬 Singapore, SG (1.35°N)</option>
-                </select>
-
-                <!-- Browser Geolocation Button -->
-                <button id="geoBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition shadow-lg shadow-amber-500/15 shrink-0 whitespace-nowrap">
-                    <i class="ph-bold ph-crosshair"></i>
-                    <span>Use My GPS</span>
-                </button>
-            </div>
+<body>
+  <svg class="icon-library" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+      <symbol id="ico-brand" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5M12 8v4l3 1.8"/><circle cx="17.38" cy="6.62" r="1.7" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="ico-calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M8 2v5m8-5v5M3 10h18M8 14h1m3 0h1m3 0h1m-9 4h1m3 0h1"/></symbol>
+      <symbol id="ico-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="ico-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol id="ico-day" viewBox="0 0 24 24"><path d="M2 18h20M3 14a9 9 0 0 1 18 0" stroke-dasharray="2 2.5"/><path d="M2 18h20m-20-3v6m20-6v6"/><circle cx="12" cy="5" r="2" fill="currentColor"/></symbol>
+      <symbol id="ico-focus" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></symbol>
+      <symbol id="ico-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="ico-moon" viewBox="0 0 24 24"><path d="M21 14.2A9.4 9.4 0 0 1 9.8 3a9.4 9.4 0 1 0 11.2 11.2Z"/><path d="M16.5 3v5M14 5.5h5M21 9v2m-1-1h2"/></symbol>
+      <symbol id="ico-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+      <symbol id="ico-panel" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M14.5 4v16m-8-10h4.5m-4.5 4H10"/></symbol>
+      <symbol id="ico-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></symbol>
+      <symbol id="ico-percent" viewBox="0 0 24 24"><path d="m5 19 14-14"/><circle cx="6.5" cy="6.5" r="3.1"/><circle cx="17.5" cy="17.5" r="3.1"/></symbol>
+      <symbol id="ico-pin" viewBox="0 0 24 24"><circle cx="12" cy="9.4" r="2.8"/><path d="M19.5 9.5c0 5.5-7.5 12.4-7.5 12.4S4.5 15 4.5 9.5a7.5 7.5 0 1 1 15 0Z"/></symbol>
+      <symbol id="ico-play" viewBox="0 0 24 24"><path d="M6 3.5 20 12 6 20.5Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="ico-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+      <symbol id="ico-refresh" viewBox="0 0 24 24"><path d="M3 3v6h6M3.5 8.4a9.3 9.3 0 1 1 0 7.2"/></symbol>
+      <symbol id="ico-rise" viewBox="0 0 24 24"><path d="M2 18h20M6 18a6 6 0 0 1 12 0M3 11l1.5 1.5M21 11l-1.5 1.5M12 9V2.5m-3.5 3.6L12 2.5l3.5 3.6M6 21h12"/></symbol>
+      <symbol id="ico-set" viewBox="0 0 24 24"><path d="M2 18h20M6 18a6 6 0 0 1 12 0M3 11l1.5 1.5M21 11l-1.5 1.5M12 2.5V9M8.5 5.5 12 9l3.5-3.5M6 21h12"/></symbol>
+      <symbol id="ico-sliders" viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
+      <symbol id="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.22 4.22l2.1 2.1m11.36 11.36 2.1 2.1M4.22 19.78l2.1-2.1M17.68 6.32l2.1-2.1"/></symbol>
+      <symbol id="ico-track" viewBox="0 0 24 24"><path d="M3 12h18M4 9v6M20 9v6M10 5v14"/><circle cx="10" cy="12" r="2.9" fill="currentColor"/></symbol>
+      <symbol id="ico-unfocus" viewBox="0 0 24 24"><path d="M9 3v6H3M15 3v6h6M3 15h6v6M21 15h-6v6"/></symbol>
+      <symbol id="ico-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5C6 8 6 16 12 21.5 18 16 18 8 12 2.5Z"/></symbol>
+    </defs>
+  </svg>
+  <main id="clock" data-mode="live" aria-labelledby="brandTitle">
+    <header class="topbar">
+      <div class="identity">
+        <a class="back-button" href="https://xallace.github.io/#simulations" title="Back to the portfolio"><svg class="ico i-prev" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-prev"/></svg><span class="back-text">Portfolio</span></a>
+        <a class="brand" id="brandTitle" href="https://xallace.github.io/#simulations" title="Back to portfolio">
+          <span class="sigil"><svg class="ico i-brand" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-brand"/></svg></span><span>Helios <b>&amp;</b> Chronos</span>
+        </a>
+        <h1>Solar &amp; UTC clocks</h1>
+      </div>
+      <nav class="navigation" aria-label="Clock controls">
+        <div class="menu-anchor">
+          <button class="nav-button" id="placeButton" data-menu="locationPanel" aria-controls="locationPanel" aria-expanded="false">
+            <svg class="ico i-pin" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-pin"/></svg><span id="locationNameDisplay">Göppingen, DE</span><svg class="ico i-chevron" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-chevron"/></svg>
+          </button>
+          <div class="popup" id="locationPanel" aria-label="Select location" hidden>
+            <div class="micro pop-title">Location</div>
+            <label class="field">City<select id="presetSelect"></select></label>
+            <div class="pop-divider"></div>
+            <form id="coordinates" novalidate>
+              <div class="coordinates">
+                <label class="field">Latitude<input id="latInput" type="number" inputmode="decimal" min="-90" max="90" step="any" required value="48.703"></label>
+                <label class="field">Longitude<input id="lonInput" type="number" inputmode="decimal" min="-180" max="180" step="any" required value="9.652"></label>
+              </div>
+              <p class="hint">Use minus for south and west.</p>
+              <label class="field">Clock time zone<select id="zoneSelect"></select></label>
+              <button class="apply" type="submit" id="applyCoordsBtn">Apply coordinates <svg class="ico i-arrow" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-arrow"/></svg></button>
+            </form>
+            <div id="placeError" role="alert" hidden></div>
+            <button class="gps" id="geoBtn"><svg class="ico i-logo" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-logo"/></svg><span>Use my location</span></button>
+            <p class="hint">GPS uses the device time zone. Coordinates stay in this page.</p>
+          </div>
         </div>
+        <div class="menu-anchor">
+          <button class="nav-button" id="displayButton" data-menu="displayPanel" aria-controls="displayPanel" aria-expanded="false">
+            <svg class="ico i-sliders" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-sliders"/></svg><span>Display</span><svg class="ico i-chevron" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-chevron"/></svg>
+          </button>
+          <div class="popup" id="displayPanel" aria-label="Display preferences" hidden>
+            <div class="micro pop-title">Percentage precision</div>
+            <div class="segments precision" role="group" aria-label="Decimal places">
+              <button class="dec-btn" data-decimals="1" aria-pressed="false" aria-label="One decimal place">.0</button>
+              <button class="dec-btn" data-decimals="2" aria-pressed="false" aria-label="Two decimal places">.00</button>
+              <button class="dec-btn" data-decimals="3" aria-pressed="true" aria-label="Three decimal places">.000</button>
+              <button class="dec-btn" data-decimals="4" aria-pressed="false" aria-label="Four decimal places">.0000</button>
+            </div>
+            <div class="pop-divider"></div>
+            <label class="pref"><input type="checkbox" id="showTicks" checked>Dial markings</label>
+            <label class="pref"><input type="checkbox" id="reducedMotion">Reduce motion</label>
+            <p class="hint">Precision changes the displayed digits, not the accuracy of the solar estimate.</p>
+          </div>
+        </div>
+        <button class="nav-button" id="detailButton" aria-expanded="false" aria-controls="inspector"><svg class="ico i-panel" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-panel"/></svg><span>Readings</span></button>
+      </nav>
+      <div class="mode-tools">
+        <button class="primary" id="playDay" aria-pressed="false" title="Replay one local day in 30 seconds">
+          <svg class="ico i-play" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-play"/></svg><svg class="ico i-pause" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-pause"/></svg><span>Play day</span>
+        </button>
+        <button class="icon-button" id="focusButton" title="Focus mode (F)" aria-pressed="false" aria-label="Focus mode"><svg class="ico i-focus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-focus"/></svg><svg class="ico i-unfocus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-unfocus"/></svg></button>
+      </div>
     </header>
-
-    <!-- Status Notification Banner -->
-    <div id="statusToast" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-3">
-        <div class="bg-slate-900/95 border border-amber-500/30 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-slate-200 shadow-lg">
-            <div class="flex items-center gap-2">
-                <i class="ph-fill ph-info text-amber-400 text-base"></i>
-                <span id="statusToastText">Location updated.</span>
-            </div>
-            <button onclick="document.getElementById('statusToast').classList.add('hidden')" class="text-slate-400 hover:text-white">
-                <i class="ph ph-x"></i>
+    <div class="workspace">
+      <section class="studio" aria-label="Solar and UTC percentage clocks">
+        <div class="mast">
+          <div class="calendar-anchor menu-anchor">
+            <button id="dateButton" class="nav-button" data-menu="datePanel" aria-controls="datePanel" aria-expanded="false" title="Preview a calendar date">
+              <svg class="ico i-calendar" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-calendar"/></svg><span id="currentDateDisplay">Local date</span><svg class="ico i-chevron" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-chevron"/></svg>
             </button>
+            <div class="popup" id="datePanel" hidden>
+              <div class="micro pop-title">Preview a day</div>
+              <label class="field">Local date<input type="date" id="datePicker" min="1901-01-01" max="2099-12-31"></label>
+              <div class="date-steps">
+                <button class="icon-button" data-date-step="-1" aria-label="Previous day"><svg class="ico i-prev" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-prev"/></svg></button>
+                <button class="today" id="today">Today</button>
+                <button class="icon-button" data-date-step="1" aria-label="Next day"><svg class="ico i-next" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-next"/></svg></button>
+              </div>
+              <p class="hint">The preview keeps the selected local time. Return to live to see the current day.</p>
+            </div>
+          </div>
+          <span id="statDayOfYear"></span>
+          <div class="station-zone"><span id="zoneName">Europe/Berlin</span><i></i><span id="statTzOffset"></span></div>
+          <span class="mode-badge" id="liveModeBadge" role="status"><i></i><span>Live</span></span>
         </div>
+        <div class="faces">
+          <div class="instrument solar" id="solarClockCard">
+            <button class="face" id="solarFace" title="Inspect daylight readings" data-open="solar" aria-controls="inspector" aria-expanded="false" aria-label="Inspect the daylight battery">
+              <svg class="dial" id="solarBatterySvg" viewBox="0 0 400 400" aria-hidden="true">
+                <defs>
+                  <linearGradient id="daySweep" x1="0" y1="0" x2="1" y2="0">
+                    <stop stop-color="#ffb680"/><stop offset="1" stop-color="#ff846a"/>
+                  </linearGradient>
+                  <linearGradient id="nightSweep" x1="0" y1="0" x2="1" y2="0">
+                    <stop stop-color="#748ac1"/><stop offset="1" stop-color="#c5d6ff"/>
+                  </linearGradient>
+                  <radialGradient id="dayGlow"><stop stop-color="#ff916c" stop-opacity=".09"/><stop offset="1" stop-color="#ff846a" stop-opacity="0"/></radialGradient>
+                  <radialGradient id="nightGlow"><stop stop-color="#99afff" stop-opacity=".10"/><stop offset="1" stop-color="#92aeff" stop-opacity="0"/></radialGradient>
+                </defs>
+                <circle class="face-wash" cx="200" cy="200" r="195" fill="url(#dayGlow)"/>
+                <g class="markings" id="solarScale"></g>
+                <path class="track-bg" id="solarOrbit"/>
+                <path class="stroke-path" id="solarCharge" pathLength="100" stroke="url(#daySweep)"/>
+                <g class="orbit-point" id="solarOrb">
+                  <circle r="14" fill="currentColor" opacity=".13"/>
+                  <circle r="7" fill="#182435" stroke="currentColor" stroke-width="1.8"/>
+                  <circle r="3.6" fill="currentColor"/>
+                </g>
+                <g class="inner-icon">
+                  <use href="#ico-sun" width="27" height="27" x="186.5" y="94" class="sun-icon"/>
+                  <use href="#ico-moon" width="26" height="26" x="187" y="94" class="moon-icon"/>
+                </g>
+                <text class="dial-title" x="200" y="151">DAYLIGHT LEFT</text>
+                <text class="number" x="200" y="220"><tspan id="solarPctInt">00</tspan><tspan id="solarPctDec" class="decimal">.000</tspan><tspan id="solarPctSign" dx="5" class="percent">%</tspan></text>
+                <text class="time-readout" x="200" y="264" id="localTimeDisplay">--:--:--</text>
+                <text class="dial-tag" x="200" y="286" id="localTag">LOCAL TIME</text>
+                <g id="batteryShell" transform="translate(153 314)">
+                  <rect class="battery-outline" x="0" y="0" width="90" height="20" rx="5"/>
+                  <path d="M94 7v6" stroke-width="3.5" stroke-linecap="round" stroke="currentColor"/>
+                  <g id="batteryCells"></g>
+                </g>
+                <text class="reserve-label" id="batteryStateTag" x="200" y="357"></text>
+              </svg>
+            </button>
+            <div class="countdown"><span id="statSunRemTitle">Sunset in</span><strong id="statSunRemaining">--:--:--</strong></div>
+          </div>
+          <div class="instrument universal">
+            <button class="face" id="utcFace" title="Inspect the UTC day" data-open="utc" aria-controls="inspector" aria-expanded="false" aria-label="Inspect the UTC day">
+              <svg class="dial" id="utcDial" viewBox="0 0 400 400" aria-hidden="true">
+                <defs>
+                  <linearGradient id="utcSweep" x1="0" y1="1" x2="1" y2="0">
+                    <stop stop-color="#459ce0"/><stop offset="1" stop-color="#7cd9ff"/>
+                  </linearGradient>
+                  <radialGradient id="utcGlow"><stop stop-color="#55bfff" stop-opacity=".09"/><stop offset="1" stop-color="#45bfff" stop-opacity="0"/></radialGradient>
+                </defs>
+                <circle cx="200" cy="200" r="195" fill="url(#utcGlow)"/>
+                <g class="markings" id="utcHourTicks"></g>
+                <circle class="track-bg" cx="200" cy="200" r="166"/>
+                <circle class="stroke-path" id="utcRingPath" cx="200" cy="200" r="166" transform="rotate(-90 200 200)" pathLength="100" stroke="url(#utcSweep)"/>
+                <g class="orbit-point" id="utcOrbDot">
+                  <circle r="14" fill="currentColor" opacity=".13"/>
+                  <circle r="7" fill="#182435" stroke="currentColor" stroke-width="1.8"/>
+                  <circle r="3.6" fill="currentColor"/>
+                </g>
+                <g class="inner-icon"><use href="#ico-world" width="28" height="28" x="186" y="94"/></g>
+                <text class="dial-title" x="200" y="151">UTC DAY ELAPSED</text>
+                <text class="number" x="200" y="220"><tspan id="utcPctInt">00</tspan><tspan id="utcPctDec" class="decimal">.000</tspan><tspan dx="5" class="percent">%</tspan></text>
+                <text class="time-readout" x="200" y="264" id="utcTimeDisplay">--:--:--</text>
+                <text class="dial-tag" x="200" y="286" id="utcTag">UTC TIME</text>
+              </svg>
+            </button>
+            <div class="countdown"><span>UTC midnight in</span><strong id="statUtcRemaining">--:--:--</strong></div>
+          </div>
+        </div>
+        <div class="timeline" id="timeline">
+          <div class="rail-label">
+            <svg class="ico i-track" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-track"/></svg><label for="timeScrubber">Local day</label>
+            <span class="rail-meta" id="timelineHelp">Drag to preview</span>
+          </div>
+          <div class="rail-area" id="railArea">
+            <div class="track" aria-hidden="true">
+              <div class="sunlight" id="sunlight"></div>
+              <span class="mark" id="scrubberRiseMark"></span>
+              <span class="mark middle" id="scrubberNoonMark"></span>
+              <span class="mark" id="scrubberSetMark"></span>
+              <span id="railHandle"></span>
+            </div>
+            <div class="ruler" id="hourRuler" aria-hidden="true"></div>
+            <input type="range" id="timeScrubber" min="0" max="86399" value="0" step="1" aria-describedby="timelineHelp" aria-label="Preview time in the selected local day">
+            <output id="scrubTip" for="timeScrubber" hidden></output>
+          </div>
+          <button id="resetLiveBtn" class="live-button" aria-label="Return to live time" title="Return to live time">
+            <svg class="ico i-refresh" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-refresh"/></svg><span>Now</span>
+          </button>
+        </div>
+      </section>
+      <div class="instrument-shell" inert>
+        <aside id="inspector" aria-label="Detailed readings">
+          <div class="instrument-head">
+            <span class="micro">Readings</span>
+            <button class="icon-button" id="closeDetails" aria-label="Close readings" title="Close (Escape)"><svg class="ico i-close" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-close"/></svg></button>
+          </div>
+          <div class="segments" id="detailSwitch" role="group" aria-label="Choose clock readings">
+            <button data-detail="solar" aria-pressed="true"><svg class="ico i-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-sun"/></svg>Solar</button>
+            <button data-detail="utc" aria-pressed="false"><svg class="ico i-world" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-world"/></svg>UTC</button>
+          </div>
+          <div class="details-body" tabindex="0">
+            <section id="solarDetails" class="detail-page">
+              <h2>Daylight battery</h2>
+              <p id="solarSubStatus"></p>
+              <dl class="details-list">
+                <div><dt>Phase</dt><dd id="solarPhaseBadge"></dd></div>
+                <div><dt>Daylight used</dt><dd id="statSunElapsed"></dd></div>
+                <div><dt>Daylight left</dt><dd id="statSolarRem"></dd></div>
+                <div id="nightRow"><dt>Night elapsed</dt><dd id="nightReading"></dd></div>
+              </dl>
+              <h3 class="micro">Solar model</h3>
+              <dl class="details-list">
+                <div><dt>Declination</dt><dd id="declination"></dd></div>
+                <div><dt>Equation of time</dt><dd id="equation"></dd></div>
+              </dl>
+              <div class="detail-note"><b>Reading the arc</b><p id="batteryExplanation"></p></div>
+            </section>
+            <section id="utcDetails" class="detail-page" hidden>
+              <h2>Universal time</h2>
+              <p>One shared clock, independent of the selected location. Each UTC day starts at zero.</p>
+              <dl class="details-list">
+                <div><dt>UTC date</dt><dd id="utcDate"></dd></div>
+                <div><dt>Elapsed</dt><dd id="statUtcElapsed"></dd></div>
+                <div><dt>Seconds elapsed</dt><dd id="statUtcSeconds"></dd></div>
+                <div><dt>Decimal hours</dt><dd id="utcBeatsDisplay"></dd></div>
+              </dl>
+              <h3 class="micro">Local comparison</h3>
+              <dl class="details-list">
+                <div><dt>Offset</dt><dd id="detailOffset"></dd></div>
+                <div><dt>Local day length</dt><dd id="civilLength"></dd></div>
+              </dl>
+              <div class="detail-note"><b>One percent of a day</b><p>UTC always uses 864 seconds per percent. Local daylight varies with date and latitude. Local clock changes can also shorten or extend the civil day.</p></div>
+            </section>
+          </div>
+        </aside>
+      </div>
     </div>
+    <section class="ribbon" aria-label="Solar events and time scales">
+      <button class="ribbon-cell" data-event="sunrise" title="Preview sunrise">
+        <svg class="ico i-rise" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-rise"/></svg>
+        <span class="micro">Sunrise</span>
+        <strong id="statSunrise">—</strong>
+      </button>
+      <button class="ribbon-cell" data-event="solarNoon" title="Preview solar noon">
+        <svg class="ico i-sun" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-sun"/></svg>
+        <span class="micro">Solar noon</span>
+        <strong id="statSolarNoon">—</strong>
+      </button>
+      <button class="ribbon-cell" data-event="sunset" title="Preview sunset">
+        <svg class="ico i-set" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-set"/></svg>
+        <span class="micro">Sunset</span>
+        <strong id="statSunset">—</strong>
+      </button>
+      <div class="ribbon-cell">
+        <svg class="ico i-day" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-day"/></svg>
+        <span class="micro">Daylight</span>
+        <strong id="statTotalSun">—</strong>
+      </div>
+      <div class="ribbon-cell">
+        <svg class="ico i-percent" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-percent"/></svg>
+        <span class="micro">1% daylight</span>
+        <strong id="onePctSolarText">—</strong>
+      </div>
+      <div class="ribbon-cell">
+        <svg class="ico i-percent" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-percent"/></svg>
+        <span class="micro">1% UTC</span>
+        <strong id="onePctUTC">14m 24s</strong>
+      </div>
+    </section>
+    <div class="toast" id="statusToast" role="status" hidden></div>
+    <noscript>Enable JavaScript to run the clocks and local solar model.</noscript>
+  </main>
+  <footer>
+    <div class="foot-note"><span id="footerCoordsReadout"></span><i></i><span>Estimated solar times · NOAA approximation</span></div>
+    <details id="about">
+      <summary>How it works <svg class="ico i-chevron" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-chevron"/></svg></summary>
+      <p>Daylight starts at 100% at sunrise and reaches 0% at sunset. After dark, the outer arc tracks the passing night, not available sunlight. Solar times are estimates for a level horizon using a zenith of 90.833°. Local terrain and atmospheric conditions can change the observed times.</p>
+      <p>The UTC dial tracks seconds since midnight out of 86,400. Select a dial for details. Pick a solar event or drag the local timeline to preview a moment; arrow keys step 30 seconds. Play day runs a 30-second replay. Return to Live to use the device clock.</p>
+      <p>City presets use local time zone rules from your browser. Coordinates and GPS use the selected zone and the device zone respectively. Press F for focus or Escape to close.</p>
+    </details>
+  </footer>
+  <script src="solar-model.js"></script>
+  <script>
+(() => {
+    'use strict';
+    const M = window.SolarModel;
+    const DAY = 86400000;
+    const SECOND = 1000;
+    const RUNTIME = 30000;
+    const byId = id => document.getElementById(id);
+    const all = selector => Array.from(document.querySelectorAll(selector));
+    const put = (id, value) => {
+        const node = byId(id);
+        const content = String(value);
+        if (node.textContent !== content) node.textContent = content;
+    };
+    const attr = (node, key, value) => {
+        const next = String(value);
+        if (node.getAttribute(key) !== next) node.setAttribute(key, next);
+    };
+    const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+    const p2 = M.pad2;
+    const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+    const cities = [
+        ['Göppingen, DE', 48.703, 9.652, 'Europe/Berlin'],
+        ['London, UK', 51.507, -0.128, 'Europe/London'],
+        ['New York, US', 40.713, -74.006, 'America/New_York'],
+        ['Tokyo, JP', 35.676, 139.650, 'Asia/Tokyo'],
+        ['Sydney, AU', -33.869, 151.209, 'Australia/Sydney'],
+        ['Reykjavik, IS', 64.146, -21.942, 'Atlantic/Reykjavik'],
+        ['Singapore, SG', 1.352, 103.820, 'Asia/Singapore']
+    ];
+    const app = byId('clock');
+    const ui = {
+        time: byId('timeScrubber'), date: byId('datePicker'),
+        rail: byId('railArea'), place: byId('presetSelect'), zone: byId('zoneSelect')
+    };
+    const state = {
+        city: cities[0], preset: 0, digits: 3, mode: 'live', ms: Date.now(),
+        runningFrom: 0, runStart: 0, day: null, drawer: '', motion: !motionQuery.matches
+    };
+    const dates = new Intl.DateTimeFormat('en-GB', {
+        weekday:'short', day:'numeric', month:'short', year:'numeric', timeZone:'UTC'
+    });
+    const shortDate = new Intl.DateTimeFormat('en-GB', {month:'short', day:'numeric', timeZone:'UTC'});
+    const integers = new Intl.NumberFormat('en-US');
+    const formatters = new Map();
+    function localParts(ms) {
+        const zone = state.city[3];
+        if (!formatters.has(zone)) {
+            formatters.set(zone, new Intl.DateTimeFormat('en-GB', {
+                timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit',
+                hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'
+            }));
+        }
+        const p = {};
+        for (const part of formatters.get(zone).formatToParts(ms)) {
+            if (part.type !== 'literal') p[part.type] = Number(part.value);
+        }
+        const date = Date.UTC(p.year, p.month - 1, p.day);
+        const seconds = (p.hour % 24) * 3600 + p.minute * 60 + p.second;
+        const offset = Math.round(((date / SECOND) + seconds - Math.floor(ms / SECOND)) / 60);
+        return {date, seconds, offset};
+    }
+    function utcOffset(minutes) {
+        const absolute = Math.abs(minutes);
+        return `UTC${minutes < 0 ? '−' : '+'}${p2(absolute / 60)}:${p2(absolute % 60)}`;
+    }
+    function hms(seconds) {
+        const s = Math.max(0, Math.floor(seconds));
+        return `${p2(s / 3600)}:${p2(s / 60 % 60)}:${p2(s % 60)}`;
+    }
+    function minSec(ms) {
+        const seconds = Math.round(ms / SECOND);
+        return `${Math.floor(seconds / 60)}m ${p2(seconds % 60)}s`;
+    }
+    const localTime = ms => hms(localParts(ms).seconds);
+    const percent = value => `${clamp(value * 100, 0, 100).toFixed(5)}%`;
+    const isoDate = stamp => new Date(stamp).toISOString().slice(0,10);
+    const coord = (number, a, b) => `${Math.abs(number).toFixed(3)}° ${number < 0 ? b : a}`;
+    const signed = n => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(2)}`;
 
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 flex flex-col justify-between gap-6">
-        
-        <!-- Top Control Bar: Date, Time Scrubber Simulation & Decimal Precision -->
-        <div class="glass-card rounded-2xl p-3.5 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <!-- Left: Date & Active Mode -->
-            <div class="flex flex-wrap items-center gap-2.5">
-                <div class="flex items-center gap-2 text-xs font-mono bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-800 text-slate-300">
-                    <i class="ph-fill ph-calendar-blank text-amber-400"></i>
-                    <span id="currentDateDisplay">Loading Date...</span>
-                </div>
+    // Resolve both midnight boundaries separately: a selected civil day can
+    // contain 23 or 25 hours, while Chronos always measures the UTC day.
+    function midnight(date) {
+        let lower = date - 18 * 3600000;
+        let upper = date + 18 * 3600000;
+        while (upper - lower > SECOND) {
+            const middle = Math.floor((lower + upper) / 2000) * SECOND;
+            if (localParts(middle).date >= date) upper = middle;
+            else lower = middle;
+        }
+        return upper;
+    }
+    function makeDay(date) {
+        const start = midnight(date);
+        const end = midnight(date + DAY);
+        const length = end - start;
+        if (length <= 0) return null;
+        const [,lat,lon] = state.city;
+        let eventDate = date;
+        let events = M.solarEventsForDay(eventDate, lat, lon);
+        // Coordinates may be paired with a different civil zone, e.g. near
+        // the date line. Associate the transit closest to the local midday.
+        if (events.solarNoon) {
+            const dayDelta = Math.round((start + length/2 - events.solarNoon.getTime()) / DAY);
+            if (dayDelta) {
+                eventDate += dayDelta * DAY;
+                events = M.solarEventsForDay(eventDate, lat, lon);
+            }
+        }
+        const dayOfYear = (date - Date.UTC(new Date(date).getUTCFullYear(), 0, 1)) / DAY + 1;
+        // A solar cycle need not fit within a civil date. In Reykjavík during
+        // June, part of yesterday’s daylight can extend beyond local midnight.
+        const cycles = [events];
+        if (events.prevSunset?.getTime() >= start) cycles.unshift(M.solarEventsForDay(eventDate - DAY, lat, lon));
+        if (events.nextSunrise?.getTime() < end) cycles.push(M.solarEventsForDay(eventDate + DAY, lat, lon));
+        const markers = {};
+        for (const key of ['sunrise','solarNoon','sunset']) {
+            const source = cycles.find(s => s[key] && s[key].getTime() >= start && s[key].getTime() < end);
+            markers[key] = source?.[key];
+        }
+        return {date, start, end, length, events, dayOfYear, cycles, markers};
+    }
+    function setDay(date) {
+        const day = makeDay(date);
+        if (!day) return false;
+        state.day = day;
+        ui.time.max = day.length / SECOND - 1;
+        ui.date.value = isoDate(date);
+        put('currentDateDisplay', dates.format(date));
+        put('statDayOfYear', `Day ${String(day.dayOfYear).padStart(3,'0')}`);
+        put('civilLength', M.formatDurationHM(day.length));
+        writeEvents();
+        return true;
+    }
+    // For date changes, preserve the wall time rather than the old UTC offset.
+    function wallClockOnDay(seconds) {
+        const d = state.day;
+        let ms = d.start + seconds * SECOND;
+        const correction = localParts(d.start).offset - localParts(ms).offset;
+        ms += correction * 60000;
+        const actual = localParts(ms);
+        if (actual.seconds < seconds && correction < 0) ms -= correction * 60000;
+        return clamp(ms, d.start, d.end - SECOND);
+    }
+    function selectDate(date) {
+        if (!Number.isFinite(date) || date < Date.UTC(1901, 0, 1) || date > Date.UTC(2099, 11, 31)) {
+            notify('Choose a date from 1901 to 2099.');
+            ui.date.value = isoDate(state.day.date);
+            return;
+        }
+        const time = localParts(state.ms).seconds;
+        if (!setDay(date)) {
+            notify('This date is not present in the selected time zone.');
+            ui.date.value = isoDate(state.day.date);
+            return;
+        }
+        preview(wallClockOnDay(time));
+    }
+    function makeRuler() {
+        const day = state.day;
+        const marks = [];
+        for (let ms = day.start; ms < day.end; ms += 3600000) {
+            const local = localParts(ms);
+            const pos = (ms - day.start) / day.length;
+            const hour = Math.floor(local.seconds / 3600);
+            const major = hour % 3 === 0;
+            marks.push(`<span class="${major ? 'major' : 'minor'} ${hour % 6 === 0 ? 'quarter' : ''}" style="left:${percent(pos)}">${major ? p2(hour) : ''}</span>`);
+        }
+        marks.push('<span class="major quarter" style="left:100%">24</span>');
+        byId('hourRuler').innerHTML = marks.join('');
+    }
+    function writeEvents() {
+        const {events:s, start, end, length} = state.day;
+        const regular = !s.polarDay && !s.polarNight;
+        const pos = value => value ? clamp((value.getTime() - start) / length, 0, 1) : 0;
+        const points = [
+            ['sunrise', 'statSunrise', 'scrubberRiseMark', 'sunrise'],
+            ['solarNoon', 'statSolarNoon', 'scrubberNoonMark', 'solar noon'],
+            ['sunset', 'statSunset', 'scrubberSetMark', 'sunset']
+        ];
+        for (const [key, id, marker, label] of points) {
+            const event = state.day.markers[key];
+            const when = event?.getTime();
+            const button = byId(id).closest('button');
+            const available = regular && when >= start && when < end;
+            button.disabled = !available;
+            const time = available ? localTime(when) : '—';
+            put(id, time);
+            button.title = available ? `Preview ${label} at ${time}` : `No ${label} in this civil day`;
+            byId(marker).hidden = !available;
+            byId(marker).style.left = percent(pos(event));
+        }
+        const total = s.polarDay ? DAY : s.polarNight ? 0 : s.daylightMs;
+        put('statTotalSun', M.formatDurationHM(total));
+        put('onePctSolarText', total > 0 ? minSec(total / 100) : '—');
+        put('declination', `${signed(s.decl * 180 / Math.PI)}°`);
+        put('equation', `${signed(s.eqTime)} min`);
+        const bar = byId('sunlight');
+        bar.replaceChildren();
+        for (const cycle of state.day.cycles) {
+            const from = cycle.polarDay ? 0 : pos(cycle.sunrise);
+            const to = cycle.polarDay ? 1 : pos(cycle.sunset);
+            if (to <= from) continue;
+            const part = document.createElement('i');
+            part.style.left = percent(from);
+            part.style.width = percent(to - from);
+            bar.append(part);
+        }
+        makeRuler();
+    }
 
-                <!-- Precision Selector (1, 2, 3, 4 Decimals) -->
-                <div class="flex items-center gap-1 bg-slate-900/90 px-2.5 py-1 rounded-xl border border-slate-800 text-xs">
-                    <span class="text-slate-400 mr-1 text-[11px]">Precision:</span>
-                    <button data-decimals="1" class="dec-btn px-2 py-0.5 rounded-lg text-slate-400 hover:text-white font-mono transition">.0</button>
-                    <button data-decimals="2" class="dec-btn px-2 py-0.5 rounded-lg text-slate-400 hover:text-white font-mono transition">.00</button>
-                    <button data-decimals="3" class="dec-btn px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono transition">.000</button>
-                    <button data-decimals="4" class="dec-btn px-2 py-0.5 rounded-lg text-slate-400 hover:text-white font-mono transition">.0000</button>
-                </div>
-            </div>
-
-            <!-- Right: Interactive Time Scrubber / Simulation Mode -->
-            <div class="flex flex-1 max-w-2xl items-center gap-3 bg-slate-900/80 px-3.5 py-2 rounded-xl border border-slate-800/90">
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <i class="ph-fill ph-sliders-horizontal text-amber-400 text-sm"></i>
-                    <span class="text-xs font-medium text-slate-300 hidden sm:inline">Time Scrubber:</span>
-                </div>
-                <div class="flex-1 flex flex-col">
-                    <input id="timeScrubber" type="range" min="0" max="1439.9" step="0.5" value="720" class="time-scrubber w-full" title="Drag to simulate any time of day">
-                    <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1 px-0.5">
-                        <span>00:00</span>
-                        <span class="text-emerald-400/90" id="scrubberRiseMark">Rise</span>
-                        <span>12:00</span>
-                        <span class="text-orange-400/90" id="scrubberSetMark">Set</span>
-                        <span>24:00</span>
-                    </div>
-                </div>
-                <button id="resetLiveBtn" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition flex items-center gap-1 shadow">
-                    <i class="ph-bold ph-arrow-counter-clockwise"></i>
-                    <span>Live</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- ==============================================================
-             DUAL CLOCKS GRID
-             ============================================================== -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
-
-            <!-- ==========================================
-                 CLOCK 1: SOLAR DAYLIGHT BATTERY CLOCK
-                 ========================================== -->
-            <section id="solarClockCard" class="glass-card solar-glow rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
-                <!-- Top Gradient Accent (shifts dynamically with charge level) -->
-                <div id="solarTopAccent" class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500/20 via-emerald-400 to-teal-400/20"></div>
-
-                <div>
-                    <!-- Header -->
-                    <div class="flex items-start justify-between gap-4 mb-4">
-                        <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">
-                                    Daylight Battery
-                                </span>
-                                <span id="solarPhaseBadge" class="px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                    ☀ Daylight Active
-                                </span>
-                            </div>
-                            <h2 class="text-xl sm:text-2xl font-bold text-white mt-2">
-                                Usable Sun Hours Clock
-                            </h2>
-                            <p class="text-xs text-slate-400 mt-0.5">
-                                Full charge at <span class="text-emerald-300 font-medium">Sunrise (100%)</span>, drains to <span class="text-orange-400 font-medium">Sunset (0%)</span>
-                            </p>
-                        </div>
-
-                        <div class="text-right font-mono shrink-0 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-800">
-                            <div class="text-[10px] text-slate-400 uppercase">Local Time</div>
-                            <div id="localTimeDisplay" class="text-base sm:text-lg font-bold text-white tabular-nums">--:--:--</div>
-                        </div>
-                    </div>
-
-                    <!-- Precision Solar Battery Visualization (Akkuanzeige) -->
-                    <div class="relative flex flex-col items-center justify-center my-2 min-h-[224px] sm:min-h-[240px]">
-                        <!-- Top Battery Header Row -->
-                        <div class="w-full max-w-[400px] flex items-center justify-between mb-2 px-1">
-                            <div class="flex items-center gap-1.5">
-                                <i id="batteryIconGlyph" class="ph-fill ph-battery-high text-emerald-400 text-sm"></i>
-                                <span id="solarMainLabel" class="text-[10px] font-mono uppercase tracking-widest text-emerald-300">
-                                    Usable Daylight Left
-                                </span>
-                            </div>
-                            <span id="batteryStateTag" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                HIGH CHARGE
-                            </span>
-                        </div>
-
-                        <!-- Battery Graphic + Main Percentage Readout -->
-                        <div class="relative w-full max-w-[400px] flex items-center justify-center">
-                            <svg id="solarBatterySvg" viewBox="0 0 380 148" class="w-full h-auto overflow-visible select-none" role="img" aria-label="Usable daylight battery charge gauge">
-                                <defs>
-                                    <!-- High Charge Gradient (>50%) -->
-                                    <linearGradient id="batGradHigh" x1="0%" y1="0%" x2="100%" y2="0%">
-                                        <stop offset="0%" stop-color="#059669" />
-                                        <stop offset="55%" stop-color="#10b981" />
-                                        <stop offset="100%" stop-color="#34d399" />
-                                    </linearGradient>
-                                    <!-- Medium Charge Gradient (20% - 50%) -->
-                                    <linearGradient id="batGradMid" x1="0%" y1="0%" x2="100%" y2="0%">
-                                        <stop offset="0%" stop-color="#d97706" />
-                                        <stop offset="60%" stop-color="#f59e0b" />
-                                        <stop offset="100%" stop-color="#fbbf24" />
-                                    </linearGradient>
-                                    <!-- Low / Critical Charge Gradient (<=20%) -->
-                                    <linearGradient id="batGradLow" x1="0%" y1="0%" x2="100%" y2="0%">
-                                        <stop offset="0%" stop-color="#dc2626" />
-                                        <stop offset="60%" stop-color="#ef4444" />
-                                        <stop offset="100%" stop-color="#fb923c" />
-                                    </linearGradient>
-                                    <!-- Night Recharge Gradient -->
-                                    <linearGradient id="batGradNight" x1="0%" y1="0%" x2="100%" y2="0%">
-                                        <stop offset="0%" stop-color="#4338ca" />
-                                        <stop offset="100%" stop-color="#818cf8" />
-                                    </linearGradient>
-                                    <!-- Top Glass Specular Highlight -->
-                                    <linearGradient id="batGlassSheen" x1="0%" y1="0%" x2="0%" y2="100%">
-                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
-                                        <stop offset="45%" stop-color="#ffffff" stop-opacity="0.04" />
-                                        <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
-                                    </linearGradient>
-                                    <!-- Chamber Clip Path -->
-                                    <clipPath id="batChamberClip">
-                                        <rect x="20" y="24" width="318" height="96" rx="12" />
-                                    </clipPath>
-                                    <filter id="batEdgeGlow" x="-120%" y="-20%" width="340%" height="140%">
-                                        <feGaussianBlur stdDeviation="3.5" result="blur" />
-                                        <feMerge>
-                                            <feMergeNode in="blur" />
-                                            <feMergeNode in="SourceGraphic" />
-                                        </feMerge>
-                                    </filter>
-                                </defs>
-
-                                <!-- Outer Battery Shell -->
-                                <rect id="batteryShell" x="6" y="10" width="346" height="124" rx="22"
-                                    fill="#090d16" fill-opacity="0.92" stroke="#34d399" stroke-opacity="0.45" stroke-width="2.5" />
-
-                                <!-- Inner Metallic Bezel -->
-                                <rect x="13" y="17" width="332" height="110" rx="16"
-                                    fill="none" stroke="#334155" stroke-opacity="0.65" stroke-width="1.2" />
-
-                                <!-- Positive Terminal Cap (+) on Right -->
-                                <rect id="batteryCap" x="355" y="45" width="18" height="54" rx="7"
-                                    fill="#1e293b" stroke="#475569" stroke-width="2" />
-                                <text x="364" y="76" text-anchor="middle" fill="#94a3b8"
-                                    font-family="Iosevka Charon Mono, monospace" font-size="13" font-weight="700">+</text>
-
-                                <!-- Empty Chamber Backdrop -->
-                                <rect x="20" y="24" width="318" height="96" rx="12" fill="#0d1424" />
-
-                                <!-- Clipped Charge Area -->
-                                <g clip-path="url(#batChamberClip)">
-                                    <!-- Subtle Empty Cell Slots (10% increments) -->
-                                    <g id="batteryEmptyCells" opacity="0.35">
-                                        <rect x="20" y="24" width="31.8" height="96" fill="#1e293b" opacity="0.16" />
-                                        <rect x="83.6" y="24" width="31.8" height="96" fill="#1e293b" opacity="0.16" />
-                                        <rect x="147.2" y="24" width="31.8" height="96" fill="#1e293b" opacity="0.16" />
-                                        <rect x="210.8" y="24" width="31.8" height="96" fill="#1e293b" opacity="0.16" />
-                                        <rect x="274.4" y="24" width="31.8" height="96" fill="#1e293b" opacity="0.16" />
-                                    </g>
-
-                                    <!-- Live 60FPS Daylight Charge Fill (drains from right 100% -> left 0%) -->
-                                    <rect id="batteryFillRect" x="20" y="24" width="0" height="96" fill="url(#batGradHigh)" />
-
-                                    <!-- Glass Sheen Overlay on Fill -->
-                                    <rect id="batteryFillSheen" x="20" y="24" width="0" height="96" fill="url(#batGlassSheen)" />
-
-                                    <!-- Glowing Leading Charge Edge -->
-                                    <line id="batteryEdgeLine" x1="20" y1="24" x2="20" y2="120"
-                                        stroke="#ffffff" stroke-width="2.5" stroke-opacity="0.9" filter="url(#batEdgeGlow)" opacity="0" />
-
-                                    <!-- 10-Cell Vertical Segment Dividers -->
-                                    <g stroke="#090d16" stroke-width="2" stroke-opacity="0.55">
-                                        <line x1="51.8" y1="24" x2="51.8" y2="120" />
-                                        <line x1="83.6" y1="24" x2="83.6" y2="120" />
-                                        <line x1="115.4" y1="24" x2="115.4" y2="120" />
-                                        <line x1="147.2" y1="24" x2="147.2" y2="120" />
-                                        <line x1="179.0" y1="24" x2="179.0" y2="120" stroke-width="2.6" stroke-opacity="0.72" />
-                                        <line x1="210.8" y1="24" x2="210.8" y2="120" />
-                                        <line x1="242.6" y1="24" x2="242.6" y2="120" />
-                                        <line x1="274.4" y1="24" x2="274.4" y2="120" />
-                                        <line x1="306.2" y1="24" x2="306.2" y2="120" />
-                                    </g>
-
-                                    <!-- Nighttime Recharge Progress Strip (visible only at 0% night) -->
-                                    <g id="batteryNightGroup" opacity="0">
-                                        <rect x="26" y="109" width="306" height="6" rx="3" fill="#1e293b" />
-                                        <rect id="batteryNightBar" x="26" y="109" width="0" height="6" rx="3" fill="url(#batGradNight)" />
-                                    </g>
-                                </g>
-
-                                <!-- Precision Bottom Quarter Scale Ticks inside Bezel -->
-                                <g font-family="Iosevka Charon Mono, monospace" font-size="8.5" fill="#64748b">
-                                    <text x="20" y="143" text-anchor="start">0%</text>
-                                    <text x="99.5" y="143" text-anchor="middle">25%</text>
-                                    <text x="179" y="143" text-anchor="middle" fill="#94a3b8">50%</text>
-                                    <text x="258.5" y="143" text-anchor="middle">75%</text>
-                                    <text x="338" y="143" text-anchor="end">100%</text>
-                                </g>
-                            </svg>
-
-                            <!-- Primary Big Percentage Readout Overlaid Center of Battery -->
-                            <div class="absolute inset-0 flex flex-col items-center justify-center pr-[5.8%] pb-2 pointer-events-none">
-                                <div id="batteryReadoutPill" class="px-4 py-1.5 rounded-2xl bg-slate-950/85 backdrop-blur-md border border-white/15 shadow-2xl flex items-baseline justify-center font-mono tracking-tight">
-                                    <span id="solarPctInt" class="text-4xl sm:text-5xl font-bold text-white tabular-nums leading-none">00</span>
-                                    <span id="solarPctDec" class="text-xl sm:text-2xl font-semibold text-emerald-400 tabular-nums leading-none">.000</span>
-                                    <span id="solarPctSign" class="text-lg sm:text-xl font-bold text-emerald-400 ml-1 leading-none">%</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Sub-Status Pill Below Battery -->
-                        <p id="solarSubStatus" class="text-[11px] text-slate-300 mt-3 font-mono bg-slate-950/85 px-3 py-1 rounded-full border border-slate-800 inline-block text-center">
-                            Calculating solar battery...
-                        </p>
-                    </div>
-
-                    <!-- Chronological Daylight Reserve Timeline Bar (Sunrise 100% -> Noon 50% -> Sunset 0%) -->
-                    <div class="mt-2 mb-5">
-                        <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1.5">
-                            <span id="barSunriseLabel" class="text-emerald-300">100% (--:--)</span>
-                            <span>75%</span>
-                            <span id="barNoonLabel" class="text-amber-300">50% Noon (--:--)</span>
-                            <span>25%</span>
-                            <span id="barSunsetLabel" class="text-orange-300">0% (--:--)</span>
-                        </div>
-                        <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800 p-0.5 relative">
-                            <!-- Quarter Milestone Ticks -->
-                            <div class="absolute inset-y-0 left-1/4 w-px bg-slate-700/70 z-10"></div>
-                            <div class="absolute inset-y-0 left-2/4 w-px bg-slate-600 z-10"></div>
-                            <div class="absolute inset-y-0 left-3/4 w-px bg-slate-700/70 z-10"></div>
-                            <!-- Remaining Daylight Bar anchored to right (shrinks toward Sunset 0%) -->
-                            <div id="solarLinearBar" class="absolute top-0.5 bottom-0.5 right-0.5 rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-none" style="width: 0%"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Solar Telemetry Cards -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-4 border-t border-slate-800/80">
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-emerald-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-sun-horizon"></i>
-                            <span class="font-medium">Sunrise (100%)</span>
-                        </div>
-                        <div id="statSunrise" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">--:--:--</div>
-                        <div id="statSolarNoon" class="font-mono text-[10px] text-slate-400 mt-0.5">Noon: --:--</div>
-                    </div>
-
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-orange-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-sun-dim"></i>
-                            <span class="font-medium">Sunset (0%)</span>
-                        </div>
-                        <div id="statSunset" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">--:--:--</div>
-                        <div id="statTotalSun" class="font-mono text-[10px] text-slate-400 mt-0.5">Daylight: --h --m</div>
-                    </div>
-
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-sky-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-timer"></i>
-                            <span class="font-medium" id="statSunRemTitle">Sun Remaining</span>
-                        </div>
-                        <div id="statSunRemaining" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">--h --m --s</div>
-                        <div id="statSunRemSub" class="font-mono text-[10px] text-slate-400 mt-0.5">Until sunset (0%)</div>
-                    </div>
-
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-amber-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-hourglass-medium"></i>
-                            <span class="font-medium">Sun Used</span>
-                        </div>
-                        <div id="statSunElapsed" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">--h --m --s</div>
-                        <div id="statSunUsedSub" class="font-mono text-[10px] text-slate-400 mt-0.5">Daylight consumed</div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ==========================================
-                 CLOCK 2: UTC 24-HOUR DAY PERCENTAGE CLOCK
-                 ========================================== -->
-            <section class="glass-card utc-glow rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
-                <!-- Top Gradient Accent -->
-                <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500/20 via-cyan-400 to-indigo-500/20"></div>
-
-                <div>
-                    <!-- Header -->
-                    <div class="flex items-start justify-between gap-4 mb-4">
-                        <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">
-                                    Universal Time
-                                </span>
-                                <span class="px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                                    86,400s Standard
-                                </span>
-                            </div>
-                            <h2 class="text-xl sm:text-2xl font-bold text-white mt-2">
-                                UTC 24-Hour Day Clock
-                            </h2>
-                            <p class="text-xs text-slate-400 mt-0.5">
-                                Continuous global day from <span class="text-sky-300 font-medium">00:00:00 UTC (0%)</span> to <span class="text-indigo-300 font-medium">24:00:00 UTC (100%)</span>
-                            </p>
-                        </div>
-
-                        <div class="text-right font-mono shrink-0 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-800">
-                            <div class="text-[10px] text-slate-400 uppercase">UTC Digital</div>
-                            <div id="utcTimeDisplay" class="text-base sm:text-lg font-bold text-sky-300 tabular-nums">--:--:--</div>
-                        </div>
-                    </div>
-
-                    <!-- Circular 24-Hour Ring Gauge SVG -->
-                    <div class="relative flex flex-col items-center justify-center my-2 min-h-[224px] sm:min-h-[240px]">
-                        <div class="relative w-56 h-56 sm:w-60 sm:h-60 flex items-center justify-center">
-                            <svg viewBox="0 0 240 240" class="w-full h-full overflow-visible select-none">
-                                <defs>
-                                    <linearGradient id="utcRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                        <stop offset="0%" stop-color="#38bdf8" />
-                                        <stop offset="50%" stop-color="#22d3ee" />
-                                        <stop offset="100%" stop-color="#818cf8" />
-                                    </linearGradient>
-                                </defs>
-
-                                <!-- Outer Quarter Labels -->
-                                <text x="120" y="12" text-anchor="middle" fill="#38bdf8" font-family="Iosevka Charon Mono, monospace" font-size="9" font-weight="600">00:00 (0%)</text>
-                                <text x="232" y="123" text-anchor="start" fill="#94a3b8" font-family="Iosevka Charon Mono, monospace" font-size="8">06:00</text>
-                                <text x="120" y="236" text-anchor="middle" fill="#22d3ee" font-family="Iosevka Charon Mono, monospace" font-size="9" font-weight="600">12:00 (50%)</text>
-                                <text x="8" y="123" text-anchor="end" fill="#94a3b8" font-family="Iosevka Charon Mono, monospace" font-size="8">18:00</text>
-
-                                <!-- 24-Hour Tick Marks Group (populated on init) -->
-                                <g id="utcHourTicks"></g>
-
-                                <!-- Background Ring (Radius = 90) -->
-                                <circle cx="120" cy="120" r="90" fill="none" stroke="#1e293b" stroke-width="10" />
-
-                                <!-- Active UTC Progress Ring (Circumference = 2 * PI * 90 = 565.49) -->
-                                <circle id="utcRingPath" cx="120" cy="120" r="90" fill="none" stroke="url(#utcRingGrad)" stroke-width="10"
-                                    stroke-linecap="round" transform="rotate(-90 120 120)"
-                                    stroke-dasharray="565.49" stroke-dashoffset="565.49" />
-
-                                <!-- Orbiting UTC Indicator Dot -->
-                                <circle id="utcOrbDot" cx="120" cy="30" r="5.5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.8" />
-                            </svg>
-
-                            <!-- Center Percentage Readout Inside Ring -->
-                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-                                <span class="text-[10px] font-mono uppercase tracking-widest text-sky-400/90 mb-0.5">
-                                    UTC Day Elapsed
-                                </span>
-                                <div class="flex items-baseline justify-center font-mono tracking-tight">
-                                    <span id="utcPctInt" class="text-3xl sm:text-5xl font-bold text-white tabular-nums">00</span>
-                                    <span id="utcPctDec" class="text-xl sm:text-2xl font-semibold text-sky-400 tabular-nums">.000</span>
-                                    <span class="text-lg sm:text-xl font-bold text-sky-500 ml-0.5">%</span>
-                                </div>
-                                <div id="utcBeatsDisplay" class="mt-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300">
-                                    0.00 / 24.00 hrs
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Linear UTC Progress Bar with Quarter Markers -->
-                    <div class="mt-2 mb-5">
-                        <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1.5">
-                            <span class="text-sky-300">00:00 (0%)</span>
-                            <span>06:00 (25%)</span>
-                            <span class="text-cyan-300">12:00 (50%)</span>
-                            <span>18:00 (75%)</span>
-                            <span class="text-indigo-300">24:00 (100%)</span>
-                        </div>
-                        <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800 p-0.5 relative">
-                            <div class="absolute inset-y-0 left-1/4 w-px bg-slate-700/70 z-10"></div>
-                            <div class="absolute inset-y-0 left-2/4 w-px bg-slate-600 z-10"></div>
-                            <div class="absolute inset-y-0 left-3/4 w-px bg-slate-700/70 z-10"></div>
-                            <div id="utcLinearBar" class="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-indigo-500 transition-none" style="width: 0%"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- UTC Telemetry Cards -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-4 border-t border-slate-800/80">
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-sky-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-clock"></i>
-                            <span class="font-medium">UTC Elapsed</span>
-                        </div>
-                        <div id="statUtcElapsed" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">--h --m --s</div>
-                        <div class="font-mono text-[10px] text-slate-400 mt-0.5">Since 00:00 UTC</div>
-                    </div>
-
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-indigo-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-clock-countdown"></i>
-                            <span class="font-medium">UTC Remaining</span>
-                        </div>
-                        <div id="statUtcRemaining" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">--h --m --s</div>
-                        <div class="font-mono text-[10px] text-slate-400 mt-0.5">Until 24:00 UTC</div>
-                    </div>
-
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-cyan-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-pulse"></i>
-                            <span class="font-medium">Seconds Gone</span>
-                        </div>
-                        <div id="statUtcSeconds" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">0</div>
-                        <div class="font-mono text-[10px] text-slate-400 mt-0.5">of 86,400 sec</div>
-                    </div>
-
-                    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3">
-                        <div class="flex items-center gap-1.5 text-purple-400 text-[11px] mb-1">
-                            <i class="ph-bold ph-globe-hemisphere-west"></i>
-                            <span class="font-medium">Local Offset</span>
-                        </div>
-                        <div id="statTzOffset" class="font-mono text-sm sm:text-base font-bold text-white tabular-nums">UTC+1</div>
-                        <div id="statDayOfYear" class="font-mono text-[10px] text-slate-400 mt-0.5">Day --- of yr</div>
-                    </div>
-                </div>
-            </section>
-
-        </div>
-
-        <!-- Bottom Astronomical Insights Strip -->
-        <footer class="glass-card rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
-            <div class="flex items-center gap-3">
-                <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-                    <i class="ph-fill ph-sparkle text-base"></i>
-                </div>
-                <div>
-                    <span class="text-slate-200 font-medium">Solar Battery vs. Civil UTC Scale:</span>
-                    <span>Today at <strong id="footerLocName" class="text-slate-200">Göppingen</strong>, <strong>1%</strong> of daylight battery equals <strong id="onePctSolarText" class="text-emerald-300 font-mono">-- min -- sec</strong> of sunshine, while <strong>1%</strong> of a 24-hour UTC day is fixed at <strong class="text-sky-300 font-mono">14 min 24 sec</strong> (864s).</span>
-                </div>
-            </div>
-            <div class="font-mono text-[11px] text-slate-400 shrink-0 self-end sm:self-center">
-                Coords: <span id="footerCoordsReadout" class="text-slate-200">48.703° N, 9.652° E</span>
-            </div>
-        </footer>
-
-    </main>
-
-    <script src="solar-model.js"></script>
-    <script>
-        const {
-            calculateSolarEvents,
-            computeSolarBatteryState,
-            computeUtcDayState,
-            pad2,
-            formatHMS,
-            formatHM,
-            formatDurationHMS,
-            formatDurationHM,
-            splitPercentage
-        } = window.SolarModel;
-
-        /******************************************************************
-         * APPLICATION STATE
-         ******************************************************************/
-        const state = {
-            lat: 48.703,           // Default: Göppingen, Baden-Württemberg, Germany
-            lon: 9.652,
-            locationName: 'Göppingen, DE',
-            decimals: 3,           // Default 3 decimals (e.g. 64.821%)
-            isSimulated: false,    // True when user drags the Time Scrubber
-            simMinutesLocal: 720,  // Minutes from local midnight when scrubbing
-            solarData: null,
-            lastSolarCalcDay: null
+    // Both instruments use a shared 400-unit coordinate system. Angles are
+    // measured clockwise from 12 o'clock; the daylight scale runs from 100 to 0.
+    const point = (angle, radius) => {
+        const rad = angle * Math.PI / 180;
+        return [200 + radius * Math.sin(rad), 200 - radius * Math.cos(rad)];
+    };
+    const coords = (a, r) => point(a, r).map(v => v.toFixed(3)).join(' ');
+    const arc = (a, b, r) => `M${coords(a,r)} A${r} ${r} 0 ${b-a > 180 ? 1 : 0} 1 ${coords(b,r)}`;
+    const mark = (a, inner, outer, cls) => `<path d="M${coords(a,inner)} L${coords(a,outer)}" class="${cls}"/>`;
+    function graduation(angle, label, radius, type) {
+        const [x,y] = point(angle,radius);
+        return `<text x="${x.toFixed(2)}" y="${(y+4.7).toFixed(2)}" class="${type}">${label}</text>`;
+    }
+    function initFaces() {
+        const solarArc = arc(-137,137,166);
+        attr(byId('solarOrbit'), 'd', solarArc);
+        attr(byId('solarCharge'), 'd', solarArc);
+        let left = '';
+        for (let i = 0; i <= 100; i++) {
+            const a = -137 + i * 2.74;
+            const major = i % 25 === 0;
+            const medium = i % 5 === 0;
+            left += mark(a,176,major ? 192 : medium ? 187 : 181, major ? 'primary-mark' : medium ? 'hour-mark' : 'minor-mark');
+            if (major) left += graduation(a, 100-i, 141, 'scale-type day-number');
+        }
+        left += graduation(-137, 'SET', 141, 'scale-type night-number');
+        left += graduation(137, 'RISE', 141, 'scale-type night-number');
+        left += graduation(0, 'NIGHT', 142, 'scale-type night-number');
+        byId('solarScale').innerHTML = left;
+        let right = '';
+        for (let i = 0; i < 144; i++) {
+            const a = i * 2.5;
+            const major = i % 36 === 0;
+            const hour = i % 6 === 0;
+            right += mark(a,176,major ? 192 : hour ? 187 : 181, major ? 'primary-mark' : hour ? 'hour-mark' : 'minor-mark');
+            if (i % 18 === 0) right += graduation(a, p2(i/6), 144, major ? 'scale-type' : 'scale-sub');
+        }
+        byId('utcHourTicks').innerHTML = right;
+        const cells = [];
+        for (let i=0; i<10; i++) {
+            const x = (4 + i * 8.4).toFixed(1);
+            cells.push(`<rect x="${x}" y="4" width="6.4" height="12" rx="1.1" fill="#394c61"/>`,
+                       `<rect x="${x}" y="4" width="0" height="12" rx="1.1" class="cell"/>`);
+        }
+        byId('batteryCells').innerHTML = cells.join('');
+    }
+    function drawSweep(id, dot, start, extent, fraction, backwards = false) {
+        const amount = clamp(fraction,0,1);
+        const gauge = byId(id);
+        const coverage = 100 * (backwards ? 1-amount : amount);
+        attr(gauge, 'stroke-dasharray', `${coverage.toFixed(5)} 100`);
+        attr(gauge, 'stroke-dashoffset', backwards ? -(100 - coverage).toFixed(5) : 0);
+        attr(gauge, 'opacity', coverage < .00001 ? 0 : 1);
+        attr(byId(dot), 'transform', `translate(${coords(start + extent*amount,166)})`);
+    }
+    function percentage(id, value) {
+        const split = M.splitPercentage(value, state.digits);
+        put(id + 'PctInt', split.intPart);
+        put(id + 'PctDec', split.decPart);
+    }
+    function updateSolar(now) {
+        const sun = state.day.cycles.find(cycle =>
+            cycle.sunrise && now >= cycle.sunrise.getTime() && now <= cycle.sunset.getTime()
+        ) || state.day.events;
+        const bat = M.computeSolarBatteryState(now, sun);
+        const night = bat.phase === 'pre-dawn' || bat.phase === 'post-sunset';
+        const polar = sun.polarDay || sun.polarNight;
+        const level = bat.level;
+        const card = byId('solarClockCard');
+        attr(card, 'data-phase', night ? 'night' : bat.phase);
+        attr(card, 'data-level', level);
+        percentage('solar', bat.leftPct);
+        // Daylight is the arc *ahead* of the sun. At night the separate lunar
+        // sweep shows progress towards sunrise; the daylight value stays at zero.
+        const progress = night ? bat.nightProgress : 1 - bat.leftPct/100;
+        drawSweep('solarCharge', 'solarOrb', -137, 274, progress, !night);
+        byId('solarOrb').style.display = polar ? 'none' : '';
+        const labels = {
+            full: 'Full charge', high: 'High charge', medium: 'Moderate',
+            low: 'Low daylight', critical: 'Critical', empty: 'Empty'
         };
-
-        // Cache DOM References
-        const el = {
-            latInput: document.getElementById('latInput'),
-            lonInput: document.getElementById('lonInput'),
-            applyCoordsBtn: document.getElementById('applyCoordsBtn'),
-            presetSelect: document.getElementById('presetSelect'),
-            geoBtn: document.getElementById('geoBtn'),
-            mobileLocToggle: document.getElementById('mobileLocToggle'),
-            locationPanel: document.getElementById('locationPanel'),
-            locationNameDisplay: document.getElementById('locationNameDisplay'),
-            liveModeBadge: document.getElementById('liveModeBadge'),
-            statusToast: document.getElementById('statusToast'),
-            statusToastText: document.getElementById('statusToastText'),
-            currentDateDisplay: document.getElementById('currentDateDisplay'),
-
-            // Scrubber
-            timeScrubber: document.getElementById('timeScrubber'),
-            scrubberRiseMark: document.getElementById('scrubberRiseMark'),
-            scrubberSetMark: document.getElementById('scrubberSetMark'),
-            resetLiveBtn: document.getElementById('resetLiveBtn'),
-
-            // Solar Battery Clock
-            solarClockCard: document.getElementById('solarClockCard'),
-            solarTopAccent: document.getElementById('solarTopAccent'),
-            solarPhaseBadge: document.getElementById('solarPhaseBadge'),
-            localTimeDisplay: document.getElementById('localTimeDisplay'),
-            batteryIconGlyph: document.getElementById('batteryIconGlyph'),
-            solarMainLabel: document.getElementById('solarMainLabel'),
-            batteryStateTag: document.getElementById('batteryStateTag'),
-            batteryShell: document.getElementById('batteryShell'),
-            batteryCap: document.getElementById('batteryCap'),
-            batteryFillRect: document.getElementById('batteryFillRect'),
-            batteryFillSheen: document.getElementById('batteryFillSheen'),
-            batteryEdgeLine: document.getElementById('batteryEdgeLine'),
-            batteryNightGroup: document.getElementById('batteryNightGroup'),
-            batteryNightBar: document.getElementById('batteryNightBar'),
-            batteryReadoutPill: document.getElementById('batteryReadoutPill'),
-            solarPctInt: document.getElementById('solarPctInt'),
-            solarPctDec: document.getElementById('solarPctDec'),
-            solarPctSign: document.getElementById('solarPctSign'),
-            solarSubStatus: document.getElementById('solarSubStatus'),
-            barSunriseLabel: document.getElementById('barSunriseLabel'),
-            barNoonLabel: document.getElementById('barNoonLabel'),
-            barSunsetLabel: document.getElementById('barSunsetLabel'),
-            solarLinearBar: document.getElementById('solarLinearBar'),
-            statSunrise: document.getElementById('statSunrise'),
-            statSolarNoon: document.getElementById('statSolarNoon'),
-            statSunset: document.getElementById('statSunset'),
-            statTotalSun: document.getElementById('statTotalSun'),
-            statSunElapsed: document.getElementById('statSunElapsed'),
-            statSunUsedSub: document.getElementById('statSunUsedSub'),
-            statSunRemTitle: document.getElementById('statSunRemTitle'),
-            statSunRemaining: document.getElementById('statSunRemaining'),
-            statSunRemSub: document.getElementById('statSunRemSub'),
-
-            // UTC Clock
-            utcTimeDisplay: document.getElementById('utcTimeDisplay'),
-            utcHourTicks: document.getElementById('utcHourTicks'),
-            utcRingPath: document.getElementById('utcRingPath'),
-            utcOrbDot: document.getElementById('utcOrbDot'),
-            utcPctInt: document.getElementById('utcPctInt'),
-            utcPctDec: document.getElementById('utcPctDec'),
-            utcBeatsDisplay: document.getElementById('utcBeatsDisplay'),
-            utcLinearBar: document.getElementById('utcLinearBar'),
-            statUtcElapsed: document.getElementById('statUtcElapsed'),
-            statUtcRemaining: document.getElementById('statUtcRemaining'),
-            statUtcSeconds: document.getElementById('statUtcSeconds'),
-            statTzOffset: document.getElementById('statTzOffset'),
-            statDayOfYear: document.getElementById('statDayOfYear'),
-
-            // Footer
-            footerLocName: document.getElementById('footerLocName'),
-            onePctSolarText: document.getElementById('onePctSolarText'),
-            footerCoordsReadout: document.getElementById('footerCoordsReadout')
-        };
-
-        // Visual Theme Map for Battery Charge Levels
-        const BATTERY_THEMES = {
-            full: {
-                glowClass: '',
-                topAccent: 'bg-gradient-to-r from-emerald-500/20 via-emerald-400 to-teal-300/20',
-                fillGrad: 'url(#batGradHigh)',
-                shellStroke: '#34d399',
-                capFill: '#10b981',
-                capStroke: '#34d399',
-                edgeStroke: '#d1fae5',
-                iconClass: 'ph-fill ph-battery-full text-emerald-400 text-sm',
-                labelColor: 'text-emerald-300',
-                decColor: 'text-emerald-400',
-                tagText: 'FULL CHARGE',
-                tagClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
-                badgeClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
-                barClass: 'bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-400'
-            },
-            high: {
-                glowClass: '',
-                topAccent: 'bg-gradient-to-r from-emerald-500/20 via-emerald-400 to-teal-400/20',
-                fillGrad: 'url(#batGradHigh)',
-                shellStroke: '#34d399',
-                capFill: '#1e293b',
-                capStroke: '#475569',
-                edgeStroke: '#a7f3d0',
-                iconClass: 'ph-fill ph-battery-high text-emerald-400 text-sm',
-                labelColor: 'text-emerald-300',
-                decColor: 'text-emerald-400',
-                tagText: 'HIGH CHARGE',
-                tagClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
-                badgeClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
-                barClass: 'bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400'
-            },
-            medium: {
-                glowClass: 'state-medium',
-                topAccent: 'bg-gradient-to-r from-amber-500/20 via-amber-400 to-orange-400/20',
-                fillGrad: 'url(#batGradMid)',
-                shellStroke: '#fbbf24',
-                capFill: '#1e293b',
-                capStroke: '#475569',
-                edgeStroke: '#fef08a',
-                iconClass: 'ph-fill ph-battery-medium text-amber-400 text-sm',
-                labelColor: 'text-amber-300',
-                decColor: 'text-amber-400',
-                tagText: 'MODERATE',
-                tagClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
-                badgeClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
-                barClass: 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500'
-            },
-            low: {
-                glowClass: 'state-low',
-                topAccent: 'bg-gradient-to-r from-orange-500/20 via-red-400 to-orange-500/20',
-                fillGrad: 'url(#batGradLow)',
-                shellStroke: '#fb923c',
-                capFill: '#1e293b',
-                capStroke: '#475569',
-                edgeStroke: '#fed7aa',
-                iconClass: 'ph-fill ph-battery-low text-orange-400 text-sm',
-                labelColor: 'text-orange-300',
-                decColor: 'text-orange-400',
-                tagText: 'LOW DAYLIGHT',
-                tagClass: 'bg-orange-500/15 text-orange-300 border border-orange-500/30',
-                badgeClass: 'bg-orange-500/15 text-orange-300 border border-orange-500/30',
-                barClass: 'bg-gradient-to-r from-orange-500 to-red-500'
-            },
-            critical: {
-                glowClass: 'state-critical',
-                topAccent: 'bg-gradient-to-r from-red-500/20 via-red-500 to-orange-500/20',
-                fillGrad: 'url(#batGradLow)',
-                shellStroke: '#f87171',
-                capFill: '#1e293b',
-                capStroke: '#7f1d1d',
-                edgeStroke: '#fecaca',
-                iconClass: 'ph-fill ph-battery-warning text-red-400 text-sm battery-critical-pulse',
-                labelColor: 'text-red-300',
-                decColor: 'text-red-400',
-                tagText: 'CRITICAL LOW',
-                tagClass: 'bg-red-500/15 text-red-300 border border-red-500/40 battery-critical-pulse',
-                badgeClass: 'bg-red-500/15 text-red-300 border border-red-500/40',
-                barClass: 'bg-gradient-to-r from-red-500 to-red-400'
-            },
-            empty: {
-                glowClass: 'state-empty',
-                topAccent: 'bg-gradient-to-r from-indigo-500/20 via-indigo-400 to-slate-500/20',
-                fillGrad: 'url(#batGradNight)',
-                shellStroke: '#6366f1',
-                capFill: '#1e293b',
-                capStroke: '#475569',
-                edgeStroke: '#a5b4fc',
-                iconClass: 'ph-fill ph-battery-empty text-indigo-400 text-sm',
-                labelColor: 'text-indigo-300',
-                decColor: 'text-indigo-400',
-                tagText: 'DEPLETED',
-                tagClass: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30',
-                badgeClass: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30',
-                barClass: 'bg-indigo-500/40'
-            }
-        };
-
-        /******************************************************************
-         * BUILD 24-HOUR TICK MARKS ON THE UTC RING GAUGE
-         ******************************************************************/
-        function initUtcRingTicks() {
-            const cx = 120, cy = 120;
-            let svgHtml = '';
-            for (let h = 0; h < 24; h++) {
-                const angleDeg = (h / 24) * 360 - 90;
-                const angleRad = angleDeg * (Math.PI / 180);
-                const isMajor = h % 6 === 0;
-                const rInner = isMajor ? 102 : 104;
-                const rOuter = isMajor ? 110 : 108;
-                const x1 = cx + rInner * Math.cos(angleRad);
-                const y1 = cy + rInner * Math.sin(angleRad);
-                const x2 = cx + rOuter * Math.cos(angleRad);
-                const y2 = cy + rOuter * Math.sin(angleRad);
-                const stroke = isMajor ? '#38bdf8' : '#334155';
-                const width = isMajor ? 2 : 1.2;
-                svgHtml += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" />`;
-            }
-            el.utcHourTicks.innerHTML = svgHtml;
+        const badge = sun.polarDay ? 'Polar day' : sun.polarNight ? 'Polar night' :
+            night ? `${Math.floor(bat.nightProgress * 100)}% of night elapsed` : labels[level];
+        put('batteryStateTag', badge);
+        const fill = night ? bat.nightProgress : bat.leftPct/100;
+        batteryCells.forEach((cell,i) => attr(cell, 'width', (6.4 * clamp(10*fill-i, 0, 1)).toFixed(3)));
+        const remaining = night ? bat.untilNextRiseMs : bat.remMs;
+        put('statSunRemTitle', polar ? 'Sun' : night ? 'Sunrise in' : 'Sunset in');
+        put('statSunRemaining', polar ? (sun.polarDay ? 'Up all day' : 'Below horizon') : hms(Math.ceil(remaining/SECOND)));
+        put('solarPhaseBadge', polar ? badge : night ? (bat.phase === 'pre-dawn' ? 'Before sunrise' : 'After sunset') : 'Daylight');
+        put('statSunElapsed', polar ? '—' : hms(bat.elapsedMs/SECOND));
+        put('statSolarRem', polar ? '—' : hms(Math.ceil(bat.remMs/SECOND)));
+        byId('nightRow').hidden = !night;
+        if (night) put('nightReading', `${(bat.nightProgress*100).toFixed(1)}%`);
+        put('solarSubStatus', polar ? (sun.polarDay ? 'Continuous daylight. No sunset is predicted today.' : 'The sun does not rise today.') :
+            night ? 'No daylight remains. The moon marker tracks the time from sunset to the next sunrise.' :
+            `${bat.usedPct.toFixed(1)}% of today’s daylight has passed. The remaining light is measured against the full sunrise-to-sunset interval.`);
+        put('batteryExplanation', polar ? 'The meter holds at 100% during polar day and 0% during polar night.' :
+            night ? 'The night scale runs from set to rise. Its slim battery indicates overnight progress, not available sunlight.' :
+            'The warm arc runs from the sun marker to sunset. A full battery means sunrise. Half remains at solar noon.');
+        return bat;
+    }
+    function render(now) {
+        const d = new Date(now);
+        const civil = localParts(now);
+        if (!state.day || state.day.date !== civil.date) setDay(civil.date);
+        state.ms = now;
+        const localText = hms(civil.seconds);
+        const utcText = M.formatHMS(d,true);
+        const u = M.computeUtcDayState(d);
+        const offset = utcOffset(civil.offset);
+        const utcStamp = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+        const dateSuffix = utcStamp === civil.date ? '' : ' · ' + shortDate.format(utcStamp);
+        put('localTimeDisplay', localText);
+        put('utcTimeDisplay', utcText);
+        put('statTzOffset', offset);
+        put('detailOffset', offset);
+        put('utcTag', 'UTC' + dateSuffix);
+        put('utcDate', dates.format(utcStamp));
+        put('statUtcElapsed', hms(u.secondsGone));
+        put('statUtcRemaining', hms(Math.ceil(u.remUtcMs/SECOND)));
+        put('statUtcSeconds', `${integers.format(u.secondsGone)} / 86,400`);
+        put('utcBeatsDisplay', `${(u.elapsedUtcMs / 3600000).toFixed(4)} h`);
+        const shownUTC = Math.min(u.utcPct, 100 - Math.pow(10, -state.digits));
+        percentage('utc', shownUTC);
+        drawSweep('utcRingPath', 'utcOrbDot', 0, 360, u.utcPct / 100);
+        const bat = updateSolar(now);
+        const {start, length} = state.day;
+        const seconds = Math.floor((now - start)/SECOND);
+        if (+ui.time.value !== seconds) ui.time.value = String(seconds);
+        attr(ui.time, 'aria-valuetext', `${localText} ${offset}`);
+        ui.rail.style.setProperty('--cursor', percent((now - start)/length));
+        attr(byId('solarFace'), 'aria-label', `${bat.leftPct.toFixed(state.digits)} percent daylight left. ${localText} local time. Inspect solar readings.`);
+        attr(byId('utcFace'), 'aria-label', `${shownUTC.toFixed(state.digits)} percent of the UTC day elapsed. ${utcText} UTC. Inspect universal time.`);
+        for (const el of eventButtons) {
+            const event = state.day.markers[el.dataset.event];
+            const selected = state.mode === 'preview' && event && Math.abs(event.getTime() - now) < 500;
+            attr(el, 'aria-pressed', !!selected);
         }
-
-        function showToast(message) {
-            el.statusToastText.textContent = message;
-            el.statusToast.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                el.statusToast.classList.add('hidden');
-            }, 4000);
+    }
+    let timer = 0;
+    let animation = 0;
+    function stopTimers() {
+        clearTimeout(timer);
+        cancelAnimationFrame(animation);
+    }
+    function setMode(mode) {
+        stopTimers();
+        state.mode = mode;
+        app.dataset.mode = mode;
+        const live = mode === 'live';
+        const play = mode === 'playing';
+        byId('liveModeBadge').lastElementChild.textContent = live ? 'Live' : play ? 'Replay' : 'Preview';
+        byId('playDay').lastElementChild.textContent = play ? 'Pause' : 'Play day';
+        attr(byId('playDay'), 'aria-pressed', play);
+        byId('playDay').title = play ? 'Pause day replay' : 'Replay one local day in 30 seconds';
+        byId('resetLiveBtn').lastElementChild.textContent = live ? 'Now' : 'Go live';
+        byId('resetLiveBtn').disabled = live;
+        put('timelineHelp', play ? '30 s replay' : 'Drag to preview');
+    }
+    function liveTick() {
+        if (state.mode !== 'live') return;
+        render(Date.now());
+        if (document.hidden) return;
+        const interval = state.digits === 4 ? 30 : state.digits === 3 ? 140 : 300;
+        timer = setTimeout(liveTick, interval);
+    }
+    function live() {
+        setMode('live');
+        liveTick();
+    }
+    function preview(now) {
+        setMode('preview');
+        render(now);
+    }
+    function replay(clock) {
+        if (state.mode !== 'playing') return;
+        const elapsed = Math.max(0, clock - state.runStart);
+        const day = state.day;
+        const next = state.runningFrom + elapsed / RUNTIME * day.length;
+        if (next >= day.end) {
+            live();
+            return;
         }
-
-        /******************************************************************
-         * UPDATE LOCATION & RECOMPUTE SOLAR EVENTS
-         ******************************************************************/
-        function updateLocation(lat, lon, label) {
-            state.lat = Math.max(-90, Math.min(90, parseFloat(lat) || 0));
-            state.lon = Math.max(-180, Math.min(180, parseFloat(lon) || 0));
-            state.locationName = label || `${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°`;
-
-            el.latInput.value = state.lat.toFixed(3);
-            el.lonInput.value = state.lon.toFixed(3);
-            el.locationNameDisplay.textContent = state.locationName;
-            el.footerLocName.textContent = state.locationName.split(',')[0];
-
-            const latDir = state.lat >= 0 ? 'N' : 'S';
-            const lonDir = state.lon >= 0 ? 'E' : 'W';
-            el.footerCoordsReadout.textContent = `${Math.abs(state.lat).toFixed(3)}° ${latDir}, ${Math.abs(state.lon).toFixed(3)}° ${lonDir}`;
-
-            refreshSolarCalculation(new Date());
+        render(Math.floor(next));
+        animation = requestAnimationFrame(replay);
+    }
+    function play() {
+        if (state.mode === 'playing') {
+            preview(state.ms);
+            return;
         }
+        const {start,end} = state.day;
+        state.runningFrom = state.mode === 'live' || end - state.ms < 60000 ? start : state.ms;
+        state.runStart = performance.now();
+        setMode('playing');
+        replay(state.runStart);
+    }
 
-        function refreshSolarCalculation(refDate) {
-            state.solarData = calculateSolarEvents(refDate, state.lat, state.lon);
-            state.lastSolarCalcDay = refDate.getDate();
-
-            const s = state.solarData;
-            if (!s.polarDay && !s.polarNight) {
-                el.statSunrise.textContent = formatHMS(s.sunrise);
-                el.statSunset.textContent = formatHMS(s.sunset);
-                el.statSolarNoon.textContent = `Noon: ${formatHM(s.solarNoon)}`;
-                el.statTotalSun.textContent = `Daylight: ${formatDurationHM(s.daylightMs)}`;
-
-                el.barSunriseLabel.textContent = `100% (${formatHM(s.sunrise)})`;
-                el.barNoonLabel.textContent = `50% (${formatHM(s.solarNoon)})`;
-                el.barSunsetLabel.textContent = `0% (${formatHM(s.sunset)})`;
-
-                el.scrubberRiseMark.textContent = `☀ ${formatHM(s.sunrise)}`;
-                el.scrubberSetMark.textContent = `☾ ${formatHM(s.sunset)}`;
-
-                const onePctSec = Math.round((s.daylightMs / 1000) / 100);
-                const m = Math.floor(onePctSec / 60);
-                const sec = onePctSec % 60;
-                el.onePctSolarText.textContent = `${m} min ${pad2(sec)} sec`;
-            } else {
-                el.statSunrise.textContent = s.polarDay ? '24h Sun' : 'No Sunrise';
-                el.statSunset.textContent = s.polarDay ? 'No Sunset' : '24h Night';
-                el.statSolarNoon.textContent = 'Polar Cycle';
-                el.statTotalSun.textContent = s.polarDay ? 'Daylight: 24h 00m' : 'Daylight: 0h 00m';
-                el.barSunriseLabel.textContent = s.polarDay ? '100% Continuous' : '0% Polar Night';
-                el.barNoonLabel.textContent = '50%';
-                el.barSunsetLabel.textContent = s.polarDay ? '100% Continuous' : '0% Polar Night';
-                el.onePctSolarText.textContent = 'Polar Cycle';
-            }
+    // Navigation and interaction. Location is never requested on page load.
+    let opener = null;
+    let lastDetailButton = null;
+    let toastTimer = 0;
+    let gpsToken = 0;
+    const compact = matchMedia('(max-width: 970px)');
+    function notify(message) {
+        clearTimeout(toastTimer);
+        put('statusToast', message);
+        byId('statusToast').hidden = false;
+        toastTimer = setTimeout(() => { byId('statusToast').hidden = true; }, 3750);
+    }
+    function closePopup(restore = false) {
+        if (!opener) return;
+        const target = opener;
+        opener = null;
+        byId(target.dataset.menu).hidden = true;
+        attr(target,'aria-expanded','false');
+        if (restore) target.focus({preventScroll:true});
+    }
+    function togglePopup(button) {
+        const same = opener === button;
+        closePopup();
+        if (same) return;
+        opener = button;
+        attr(button,'aria-expanded','true');
+        byId(button.dataset.menu).hidden = false;
+        if (button.id === 'placeButton') {
+            fillLocation();
+            byId('placeError').hidden = true;
         }
-
-        /******************************************************************
-         * 60FPS RENDER LOOP
-         ******************************************************************/
-        function renderFrame() {
-            const realNow = new Date();
-            let activeDate = realNow;
-
-            if (state.isSimulated) {
-                const y = realNow.getFullYear();
-                const m = realNow.getMonth();
-                const d = realNow.getDate();
-                const simMs = state.simMinutesLocal * 60000;
-                activeDate = new Date(new Date(y, m, d, 0, 0, 0, 0).getTime() + simMs);
-            } else {
-                const localMin = realNow.getHours() * 60 + realNow.getMinutes() + realNow.getSeconds() / 60;
-                el.timeScrubber.value = localMin.toFixed(1);
-            }
-
-            const nowMs = activeDate.getTime();
-
-            if (state.lastSolarCalcDay !== activeDate.getDate() || !state.solarData) {
-                refreshSolarCalculation(activeDate);
-            }
-
-            el.currentDateDisplay.textContent = activeDate.toLocaleDateString('en-US', {
-                weekday: 'short',
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric'
-            });
-
-            // ============================================================
-            // 1. UPDATE SOLAR DAYLIGHT BATTERY CLOCK
-            // ============================================================
-            el.localTimeDisplay.textContent = formatHMS(activeDate, false);
-            const s = state.solarData;
-            const bat = computeSolarBatteryState(nowMs, s);
-            const theme = BATTERY_THEMES[bat.level] || BATTERY_THEMES.empty;
-
-            // Apply card & battery theme classes
-            el.solarClockCard.className = `glass-card solar-glow ${theme.glowClass} rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden`;
-            el.solarTopAccent.className = `absolute top-0 left-0 right-0 h-1 ${theme.topAccent}`;
-            el.batteryShell.setAttribute('stroke', theme.shellStroke);
-            el.batteryCap.setAttribute('fill', theme.capFill);
-            el.batteryCap.setAttribute('stroke', theme.capStroke);
-            el.batteryFillRect.setAttribute('fill', theme.fillGrad);
-            el.batteryEdgeLine.setAttribute('stroke', theme.edgeStroke);
-            el.batteryIconGlyph.className = theme.iconClass;
-            el.solarMainLabel.className = `text-[10px] font-mono uppercase tracking-widest ${theme.labelColor}`;
-            el.solarPctDec.className = `text-xl sm:text-2xl font-semibold ${theme.decColor} tabular-nums leading-none`;
-            el.solarPctSign.className = `text-lg sm:text-xl font-bold ${theme.decColor} ml-1 leading-none`;
-            el.batteryStateTag.className = `text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md ${theme.tagClass}`;
-            el.solarPhaseBadge.className = `px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-full ${theme.badgeClass}`;
-            el.solarLinearBar.className = `absolute top-0.5 bottom-0.5 right-0.5 rounded-full ${theme.barClass} transition-none`;
-
-            // Update SVG Battery Charge Fill (chamber x=20..338 -> width 318)
-            const chamberX = 20;
-            const chamberW = 318;
-            const frac = Math.max(0, Math.min(1, bat.leftPct / 100));
-            const fillW = chamberW * frac;
-            el.batteryFillRect.setAttribute('width', fillW.toFixed(2));
-            el.batteryFillSheen.setAttribute('width', fillW.toFixed(2));
-
-            if (bat.leftPct > 0.2 && bat.leftPct < 99.8) {
-                const edgeX = (chamberX + fillW).toFixed(2);
-                el.batteryEdgeLine.setAttribute('x1', edgeX);
-                el.batteryEdgeLine.setAttribute('x2', edgeX);
-                el.batteryEdgeLine.setAttribute('opacity', '0.92');
-            } else {
-                el.batteryEdgeLine.setAttribute('opacity', '0');
-            }
-
-            // Update Labels, Badges, Night Recharge Bar & Telemetry
-            if (bat.phase === 'daylight') {
-                el.batteryNightGroup.setAttribute('opacity', '0');
-                el.solarMainLabel.textContent = 'Usable Daylight Left';
-                el.batteryStateTag.textContent = theme.tagText;
-
-                if (bat.level === 'critical') {
-                    el.solarPhaseBadge.textContent = '⚡ Critical Daylight';
-                } else if (bat.level === 'low') {
-                    el.solarPhaseBadge.textContent = '☀ Low Daylight';
-                } else {
-                    el.solarPhaseBadge.textContent = '☀ Daylight Active';
-                }
-
-                el.solarSubStatus.textContent = `${formatDurationHM(bat.remMs)} left • ${bat.usedPct.toFixed(2)}% daylight used`;
-                el.statSunElapsed.textContent = formatDurationHMS(bat.elapsedMs);
-                el.statSunUsedSub.textContent = `${bat.usedPct.toFixed(1)}% consumed`;
-                el.statSunRemTitle.textContent = 'Sun Remaining';
-                el.statSunRemaining.textContent = formatDurationHMS(bat.remMs);
-                el.statSunRemSub.textContent = 'Until sunset (0%)';
-            } else if (bat.phase === 'polar-day') {
-                el.batteryNightGroup.setAttribute('opacity', '0');
-                el.solarPhaseBadge.textContent = '☀ Polar Day';
-                el.solarMainLabel.textContent = 'Usable Daylight Left';
-                el.batteryStateTag.textContent = '24H FULL';
-                el.solarSubStatus.textContent = 'Continuous midnight sun • 100% charged';
-                el.statSunElapsed.textContent = '24h 00m 00s';
-                el.statSunUsedSub.textContent = 'Continuous sun';
-                el.statSunRemTitle.textContent = 'Sun Remaining';
-                el.statSunRemaining.textContent = '24h 00m 00s';
-                el.statSunRemSub.textContent = 'No sunset today';
-            } else if (bat.phase === 'polar-night') {
-                el.batteryNightGroup.setAttribute('opacity', '0');
-                el.solarPhaseBadge.textContent = '☾ Polar Night';
-                el.solarMainLabel.textContent = 'Daylight Battery Depleted';
-                el.batteryStateTag.textContent = 'POLAR NIGHT';
-                el.solarSubStatus.textContent = '0% usable daylight • Sun below horizon';
-                el.statSunElapsed.textContent = '00h 00m 00s';
-                el.statSunUsedSub.textContent = 'No sunrise today';
-                el.statSunRemTitle.textContent = 'Sun Remaining';
-                el.statSunRemaining.textContent = '00h 00m 00s';
-                el.statSunRemSub.textContent = 'Polar night cycle';
-            } else {
-                // Nighttime: pre-dawn or post-sunset (0% battery left, recharging for next sunrise)
-                el.batteryNightGroup.setAttribute('opacity', '1');
-                el.batteryNightBar.setAttribute('width', (306 * bat.nightProgress).toFixed(2));
-                el.batteryIconGlyph.className = 'ph-fill ph-battery-charging text-indigo-400 text-sm';
-
-                if (bat.phase === 'pre-dawn') {
-                    el.solarPhaseBadge.textContent = '☾ Pre-Dawn Night';
-                    el.solarMainLabel.textContent = 'Recharging for Sunrise';
-                    el.batteryStateTag.textContent = `RECHARGE ${Math.round(bat.nightProgress * 100)}%`;
-                    el.solarSubStatus.textContent = `0% left • Full charge (100%) in ${formatDurationHMS(bat.untilNextRiseMs)}`;
-                    el.statSunElapsed.textContent = '00h 00m 00s';
-                    el.statSunUsedSub.textContent = 'Awaiting sunrise';
-                } else {
-                    el.solarPhaseBadge.textContent = '☾ Post-Sunset Night';
-                    el.solarMainLabel.textContent = 'Daylight Battery Depleted';
-                    el.batteryStateTag.textContent = `RECHARGE ${Math.round(bat.nightProgress * 100)}%`;
-                    el.solarSubStatus.textContent = `0% left • Next sunrise (100%) in ${formatDurationHMS(bat.untilNextRiseMs)}`;
-                    el.statSunElapsed.textContent = formatDurationHMS(bat.elapsedMs);
-                    el.statSunUsedSub.textContent = '100% consumed';
-                }
-
-                el.statSunRemTitle.textContent = 'Next Sunrise';
-                el.statSunRemaining.textContent = formatDurationHMS(bat.untilNextRiseMs);
-                el.statSunRemSub.textContent = 'Recharge to 100%';
-            }
-
-            // Update Primary Percentage Readout & Bottom Reserve Bar
-            const solarSplit = splitPercentage(bat.leftPct, state.decimals);
-            el.solarPctInt.textContent = solarSplit.intPart;
-            el.solarPctDec.textContent = solarSplit.decPart;
-            el.solarLinearBar.style.width = `${Math.max(0, Math.min(100, bat.leftPct)).toFixed(3)}%`;
-
-            // ============================================================
-            // 2. UPDATE UTC 24-HOUR PERCENTAGE CLOCK
-            // ============================================================
-            el.utcTimeDisplay.textContent = formatHMS(activeDate, true);
-            const utc = computeUtcDayState(activeDate);
-
-            const utcSplit = splitPercentage(utc.utcPct, state.decimals);
-            el.utcPctInt.textContent = utcSplit.intPart;
-            el.utcPctDec.textContent = utcSplit.decPart;
-
-            // Update Ring Progress & Orbiting Dot (Center 120,120, Radius 90)
-            const ringCirc = 565.49;
-            const utcFrac = Math.max(0, Math.min(1, utc.utcPct / 100));
-            el.utcRingPath.style.strokeDashoffset = (ringCirc * (1 - utcFrac)).toFixed(2);
-
-            const utcAngleRad = (utcFrac * 2 * Math.PI) - (Math.PI / 2);
-            const dotX = 120 + 90 * Math.cos(utcAngleRad);
-            const dotY = 120 + 90 * Math.sin(utcAngleRad);
-            el.utcOrbDot.setAttribute('cx', dotX.toFixed(2));
-            el.utcOrbDot.setAttribute('cy', dotY.toFixed(2));
-
-            el.utcLinearBar.style.width = `${(utcFrac * 100).toFixed(3)}%`;
-            el.utcBeatsDisplay.textContent = `${(utc.elapsedUtcMs / 3600000).toFixed(2)} / 24.00 hrs`;
-
-            el.statUtcElapsed.textContent = formatDurationHMS(utc.elapsedUtcMs);
-            el.statUtcRemaining.textContent = formatDurationHMS(utc.remUtcMs);
-            el.statUtcSeconds.textContent = utc.secondsGone.toLocaleString('en-US');
-
-            const tzOffsetMin = -activeDate.getTimezoneOffset();
-            const tzSign = tzOffsetMin >= 0 ? '+' : '-';
-            const tzH = Math.floor(Math.abs(tzOffsetMin) / 60);
-            const tzM = Math.abs(tzOffsetMin) % 60;
-            el.statTzOffset.textContent = `UTC${tzSign}${tzH}${tzM ? ':' + pad2(tzM) : ''}`;
-            if (s && s.dayOfYear) {
-                el.statDayOfYear.textContent = `Day ${s.dayOfYear} of yr`;
-            }
-
-            requestAnimationFrame(renderFrame);
+    }
+    function setDrawer(key, source) {
+        closePopup();
+        state.drawer = key;
+        const open = Boolean(key);
+        if (source) lastDetailButton = source;
+        byId('detailButton').setAttribute('aria-expanded', String(open));
+        document.querySelector('.instrument-shell').inert = !open;
+        app.classList.toggle('with-inspector', open);
+        for (const tab of all('[data-detail]')) {
+            const active = tab.dataset.detail === key;
+            attr(tab,'aria-pressed',active);
+            byId(tab.dataset.detail + 'Details').hidden = !active;
+            attr(byId(tab.dataset.detail + 'Face'),'aria-expanded',active);
         }
-
-        /******************************************************************
-         * EVENT LISTENERS & INTERACTION
-         ******************************************************************/
-        // Time Scrubber Simulation
-        el.timeScrubber.addEventListener('input', (e) => {
-            state.isSimulated = true;
-            state.simMinutesLocal = parseFloat(e.target.value);
-            el.resetLiveBtn.classList.remove('hidden');
-            el.liveModeBadge.innerHTML = `<i class="ph-fill ph-sliders-horizontal text-amber-400"></i><span>Simulating</span>`;
-            el.liveModeBadge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1';
-        });
-
-        el.resetLiveBtn.addEventListener('click', () => {
-            state.isSimulated = false;
-            el.resetLiveBtn.classList.add('hidden');
-            el.liveModeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span><span>60FPS Live</span>`;
-            el.liveModeBadge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5';
-        });
-
-        // Precision Buttons (1, 2, 3, 4 Decimals)
-        document.querySelectorAll('.dec-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.decimals = parseInt(btn.dataset.decimals, 10);
-                document.querySelectorAll('.dec-btn').forEach(b => {
-                    b.className = 'dec-btn px-2 py-0.5 rounded-lg text-slate-400 hover:text-white font-mono transition';
-                });
-                btn.className = 'dec-btn px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono transition';
-            });
-        });
-
-        // Manual Coordinates Set
-        el.applyCoordsBtn.addEventListener('click', () => {
-            const lat = parseFloat(el.latInput.value);
-            const lon = parseFloat(el.lonInput.value);
-            if (isNaN(lat) || isNaN(lon)) {
-                showToast('Please enter valid numeric latitude and longitude values.');
-                return;
+        const readings = document.querySelector('.details-body');
+        readings.scrollTop = 0;
+        if (open && source) {
+            if (compact.matches) {
+                byId('inspector').scrollIntoView({behavior:state.motion ? 'smooth' : 'instant',block:'nearest'});
             }
-            updateLocation(lat, lon, `Custom (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`);
-            showToast(`Solar horizon updated to ${lat.toFixed(3)}°, ${lon.toFixed(3)}°.`);
-        });
-
-        // City Presets
-        el.presetSelect.addEventListener('change', (e) => {
-            const parts = e.target.value.split(',');
-            const lat = parseFloat(parts[0]);
-            const lon = parseFloat(parts[1]);
-            const name = parts.slice(2).join(',').trim();
-            updateLocation(lat, lon, name);
-            showToast(`Location set to ${name}.`);
-        });
-
-        // Browser GPS Geolocation
-        function requestBrowserGeolocation(silent = false) {
-            if (!navigator.geolocation) {
-                if (!silent) showToast('Geolocation is not supported by your browser.');
-                return;
-            }
-            if (!silent) {
-                el.geoBtn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i><span>Locating...</span>`;
-            }
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    const { latitude, longitude } = pos.coords;
-                    updateLocation(latitude, longitude, 'My GPS Location');
-                    el.geoBtn.innerHTML = `<i class="ph-bold ph-crosshair"></i><span>Use My GPS</span>`;
-                    if (!silent) showToast(`GPS locked: ${latitude.toFixed(3)}°, ${longitude.toFixed(3)}°`);
-                },
-                (err) => {
-                    el.geoBtn.innerHTML = `<i class="ph-bold ph-crosshair"></i><span>Use My GPS</span>`;
-                    if (!silent) showToast(`GPS unavailable (${err.message}). Using ${state.locationName}.`);
-                },
-                { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
-            );
+            if (source.matches(':focus-visible')) byId('closeDetails').focus({preventScroll:true});
         }
-
-        el.geoBtn.addEventListener('click', () => requestBrowserGeolocation(false));
-
-        // Mobile Location Toggle
-        el.mobileLocToggle.addEventListener('click', () => {
-            el.locationPanel.classList.toggle('hidden');
-            el.locationPanel.classList.toggle('flex');
+        if (!open && lastDetailButton) {
+            lastDetailButton.focus({preventScroll:true});
+            lastDetailButton = null;
+        }
+    }
+    function focusMode(on) {
+        closePopup();
+        app.classList.toggle('focus', on);
+        document.body.classList.toggle('focusing', on);
+        attr(byId('focusButton'), 'aria-pressed', on);
+        const title = on ? 'Exit focus (Escape)' : 'Focus mode (F)';
+        attr(byId('focusButton'),'title',title);
+        attr(byId('focusButton'),'aria-label',title);
+        if (on) window.scrollTo(0,0);
+    }
+    function setMotion(reduced) {
+        state.motion = !reduced;
+        byId('reducedMotion').checked = reduced;
+        app.classList.toggle('reduced', reduced);
+    }
+    function fillLocation() {
+        const [label, lat, lon, zone] = state.city;
+        ui.place.value = String(state.preset);
+        ui.zone.value = zone;
+        byId('latInput').value = Number(lat.toFixed(6));
+        byId('lonInput').value = Number(lon.toFixed(6));
+        put('locationNameDisplay', label);
+        put('zoneName', zone.replaceAll('_',' '));
+        put('footerCoordsReadout', `${coord(lat,'N','S')}  ·  ${coord(lon,'E','W')}`);
+    }
+    function installStations() {
+        cities.forEach(([label], index) => ui.place.add(new Option(label,index)));
+        ui.place.add(new Option('Custom coordinates','-1'));
+        const otherZones = Intl.supportedValuesOf?.('timeZone') || [];
+        const zones = new Set([deviceZone, 'UTC', ...cities.map(item => item[3]), ...otherZones]);
+        for (const zone of zones) {
+            const title = zone.replaceAll('_',' ') + (zone === deviceZone ? ' · device' : '');
+            ui.zone.add(new Option(title,zone));
+        }
+        fillLocation();
+    }
+    function useStation(station, preset) {
+        gpsToken++;
+        gpsBusy(false);
+        state.city = station;
+        state.preset = preset;
+        state.day = null;
+        fillLocation();
+        closePopup();
+        if (state.mode === 'live') live();
+        else preview(state.ms); // preserve the same UTC instant at the new site
+    }
+    function locationError(message) {
+        if (opener?.id !== 'placeButton') {
+            notify(message);
+            return;
+        }
+        put('placeError', message);
+        byId('placeError').hidden = false;
+    }
+    function gpsBusy(busy) {
+        byId('geoBtn').disabled = busy;
+        byId('geoBtn').lastElementChild.textContent = busy ? 'Locating…' : 'Use my location';
+    }
+    function useGPS() {
+        if (!navigator.geolocation) {
+            locationError('Location is unavailable here. Choose a city or enter coordinates.');
+            return;
+        }
+        const token = ++gpsToken;
+        gpsBusy(true);
+        navigator.geolocation.getCurrentPosition(position => {
+            if (token !== gpsToken) return;
+            const {latitude,longitude} = position.coords;
+            useStation(['My location', latitude, longitude, deviceZone],-1);
+        }, error => {
+            if (token !== gpsToken) return;
+            gpsBusy(false);
+            locationError(error.code === 1 ? 'Location access was denied. Select a city or enter coordinates.' :
+                'Could not get a position. The previous location is still active.');
+        }, {enableHighAccuracy:false, timeout:6500, maximumAge:300000});
+    }
+    ui.place.addEventListener('change', () => {
+        const index = Number(ui.place.value);
+        if (index >= 0) useStation(cities[index],index);
+        else byId('latInput').focus();
+    });
+    byId('coordinates').addEventListener('submit', event => {
+        event.preventDefault();
+        const lat = byId('latInput').valueAsNumber;
+        const lon = byId('lonInput').valueAsNumber;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+            locationError('Enter a latitude from −90 to 90 and a longitude from −180 to 180.');
+            return;
+        }
+        useStation(['Custom location',lat,lon,ui.zone.value],-1);
+    });
+    byId('coordinates').addEventListener('input', () => {
+        ui.place.value = '-1';
+        byId('placeError').hidden = true;
+    });
+    byId('geoBtn').addEventListener('click', useGPS);
+    for (const item of all('[data-menu]')) item.addEventListener('click', () => togglePopup(item));
+    document.addEventListener('pointerdown', event => {
+        if (opener && !opener.parentElement.contains(event.target)) closePopup();
+    });
+    document.addEventListener('focusin', event => {
+        if (opener && !opener.parentElement.contains(event.target)) closePopup();
+    });
+    for (const item of all('[data-open]')) {
+        item.addEventListener('click', () => setDrawer(state.drawer === item.dataset.open ? '' : item.dataset.open, item));
+    }
+    for (const item of all('[data-detail]')) {
+        item.addEventListener('click', () => setDrawer(item.dataset.detail));
+    }
+    byId('detailButton').addEventListener('click', event => setDrawer(state.drawer ? '' : 'solar',event.currentTarget));
+    byId('closeDetails').addEventListener('click', () => setDrawer(''));
+    byId('focusButton').addEventListener('click', () => focusMode(!app.classList.contains('focus')));
+    byId('reducedMotion').addEventListener('change', event => setMotion(event.target.checked));
+    motionQuery.addEventListener?.('change', event => setMotion(event.matches));
+    byId('showTicks').addEventListener('change',event => app.classList.toggle('no-marks',!event.target.checked));
+    document.addEventListener('keydown',event => {
+        if (event.key === 'Escape') {
+            if (opener) closePopup(true);
+            else if (state.drawer) setDrawer('');
+            else if (app.classList.contains('focus')) focusMode(false);
+            else if (state.mode !== 'live') live();
+            return;
+        }
+        if (event.target.matches('input,select,textarea') || event.ctrlKey || event.altKey || event.metaKey) return;
+        if (event.key.toLowerCase() === 'f' && !event.repeat) focusMode(!app.classList.contains('focus'));
+    });
+    const choices = all('.dec-btn');
+    for (const button of choices) {
+        button.addEventListener('click', () => {
+            state.digits = Number(button.dataset.decimals);
+            for (const choice of choices) attr(choice, 'aria-pressed', choice === button);
+            app.dataset.digits = state.digits;
+            render(state.ms);
         });
-
-        /******************************************************************
-         * INITIALIZE ON WINDOW LOAD
-         ******************************************************************/
-        window.onload = function () {
-            initUtcRingTicks();
-            updateLocation(state.lat, state.lon, state.locationName);
-            requestAnimationFrame(renderFrame);
-        };
-    </script>
-    <script src="/fonts/xallace-type.js" defer></script>
+    }
+    ui.date.addEventListener('change', () => {
+        if (ui.date.value && ui.date.validity.valid) selectDate(ui.date.valueAsNumber);
+    });
+    for (const button of all('[data-date-step]')) {
+        button.addEventListener('click', () => selectDate(state.day.date + Number(button.dataset.dateStep) * DAY));
+    }
+    byId('today').addEventListener('click', () => selectDate(localParts(Date.now()).date));
+    byId('playDay').addEventListener('click', play);
+    byId('resetLiveBtn').addEventListener('click', live);
+    const eventButtons = all('[data-event]');
+    for (const button of eventButtons) {
+        button.addEventListener('click', () => {
+            const when = state.day.markers[button.dataset.event];
+            if (when) preview(when.getTime());
+        });
+    }
+    ui.time.addEventListener('input', () => preview(state.day.start + Number(ui.time.value) * SECOND));
+    ui.time.addEventListener('keydown', event => {
+        const increments = {ArrowLeft:-30, ArrowRight:30, ArrowDown:-30, ArrowUp:30, PageDown:-3600, PageUp:3600};
+        if (!Object.hasOwn(increments,event.key)) return;
+        event.preventDefault();
+        const next = Number(ui.time.value) + increments[event.key];
+        preview(state.day.start + clamp(next,0,Number(ui.time.max)) * SECOND);
+    });
+    ui.time.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
+        const box = ui.rail.querySelector('.track').getBoundingClientRect();
+        const x = clamp(event.clientX - box.left, 0, box.width);
+        const when = state.day.start + Math.round(x / box.width * Number(ui.time.max)) * SECOND;
+        put('scrubTip', localTime(when));
+        byId('scrubTip').style.left = `${9 + clamp(x,32,box.width-32)}px`;
+        byId('scrubTip').hidden = false;
+    });
+    ui.time.addEventListener('pointerleave', () => { byId('scrubTip').hidden = true; });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (state.mode === 'playing') preview(state.ms);
+            stopTimers();
+        } else if (state.mode === 'live') live();
+    });
+    setMotion(motionQuery.matches);
+    initFaces();
+    const batteryCells = all('#batteryCells .cell');
+    installStations();
+    live();
+})();
+  </script>
 </body>
 </html>

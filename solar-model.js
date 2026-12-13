@@ -11,16 +11,36 @@
      * Official sunrise/sunset zenith angle: 90.833 deg (includes refraction + solar disc radius).
      */
     function calculateSolarEvents(dateObj, lat, lon) {
+        const stamp = Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        return solarEventsForDay(stamp, lat, lon);
+    }
+
+    // A civil date is encoded as a UTC calendar stamp, not an instant in the
+    // computer's time zone. Counting calendar days avoids a one-day DST error.
+    const DAY = 86400000;
+    function solarEventsForDay(utcMidnightMs, lat, lon) {
+        const today = eventsAt(utcMidnightMs, lat, lon);
+        if (today.polarDay || today.polarNight) return today;
+        // Use the neighbouring dates' actual coefficients, including year changes.
+        function adjacent(direction, key) {
+            for (let i = 1; i <= 367; i++) {
+                const neighbour = eventsAt(utcMidnightMs + i * direction * DAY, lat, lon);
+                if (neighbour[key]) return neighbour[key];
+            }
+            return null;
+        }
+        return {
+            ...today,
+            prevSunset: adjacent(-1, 'sunset'),
+            nextSunrise: adjacent(1, 'sunrise')
+        };
+    }
+
+    function eventsAt(utcMidnightMs, lat, lon) {
         const rad = Math.PI / 180;
         const deg = 180 / Math.PI;
-
-        const year = dateObj.getFullYear();
-        const month = dateObj.getMonth();
-        const day = dateObj.getDate();
-
-        const startOfLocalDay = new Date(year, month, day, 0, 0, 0, 0);
-        const startOfYear = new Date(year, 0, 0);
-        const dayOfYear = Math.floor((startOfLocalDay - startOfYear) / 86400000);
+        const year = new Date(utcMidnightMs).getUTCFullYear();
+        const dayOfYear = 1 + Math.round((utcMidnightMs - Date.UTC(year, 0, 1)) / DAY);
 
         // Fractional year gamma in radians
         const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
@@ -56,16 +76,9 @@
         const sunriseUTCMin = solarNoonUTCMin - (4 * haDegrees);
         const sunsetUTCMin = solarNoonUTCMin + (4 * haDegrees);
 
-        const utcMidnightMs = Date.UTC(year, month, day, 0, 0, 0, 0);
         const sunriseDate = new Date(utcMidnightMs + sunriseUTCMin * 60000);
         const sunsetDate = new Date(utcMidnightMs + sunsetUTCMin * 60000);
         const solarNoonDate = new Date(utcMidnightMs + solarNoonUTCMin * 60000);
-
-        // Yesterday's sunset & tomorrow's sunrise for smooth night-recharge interpolation
-        const prevUtcMidnightMs = Date.UTC(year, month, day - 1, 0, 0, 0, 0);
-        const nextUtcMidnightMs = Date.UTC(year, month, day + 1, 0, 0, 0, 0);
-        const prevSunsetDate = new Date(prevUtcMidnightMs + sunsetUTCMin * 60000);
-        const nextSunriseDate = new Date(nextUtcMidnightMs + sunriseUTCMin * 60000);
 
         return {
             polarDay: false,
@@ -73,8 +86,6 @@
             sunrise: sunriseDate,
             sunset: sunsetDate,
             solarNoon: solarNoonDate,
-            prevSunset: prevSunsetDate,
-            nextSunrise: nextSunriseDate,
             daylightMs: sunsetDate.getTime() - sunriseDate.getTime(),
             dayOfYear,
             eqTime,
@@ -160,7 +171,7 @@
 
         if (nowMs < riseMs) {
             const untilNextRiseMs = Math.max(0, riseMs - nowMs);
-            const prevSetMs = s.prevSunset.getTime();
+            const prevSetMs = s.prevSunset?.getTime() ?? riseMs;
             const span = riseMs - prevSetMs;
             const nightProgress = span > 0 ? Math.max(0, Math.min(1, (nowMs - prevSetMs) / span)) : 0;
             return {
@@ -176,7 +187,7 @@
         }
 
         // Post-sunset
-        const nextRiseMs = s.nextSunrise.getTime();
+        const nextRiseMs = s.nextSunrise?.getTime() ?? setMs;
         const untilNextRiseMs = Math.max(0, nextRiseMs - nowMs);
         const span = nextRiseMs - setMs;
         const nightProgress = span > 0 ? Math.max(0, Math.min(1, (nowMs - setMs) / span)) : 0;
@@ -259,6 +270,7 @@
 
     const api = {
         calculateSolarEvents,
+        solarEventsForDay,
         classifyBatteryLevel,
         computeSolarBatteryState,
         computeUtcDayState,
